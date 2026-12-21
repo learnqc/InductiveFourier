@@ -219,7 +219,7 @@ lemma neg_I_mul_cis_eq_cis_sub_one (v : Real) :
     (-Complex.I) * cis (Real.pi * v / 2) = cis (Real.pi * (v - 1) / 2) := by
   have h : Real.pi * (v - 1) / 2 = Real.pi * v / 2 + -(Real.pi / 2) := by ring
   have hpi2 : cis (-(Real.pi / 2)) = -Complex.I := by
-    simp [cis, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
+    simp [cis]
   rw [h, cis_add, hpi2, mul_comm]
 
 theorem dsinc_succ_odd_uniform (m q : Nat) (v : Real) :
@@ -250,11 +250,11 @@ theorem dsincProd_eq_dsinc (m : Nat) (v : Real) (k : Nat) :
   | succ m ih =>
     by_cases hpar : k % 2 = 0
     · have hk : k = 2 * (k / 2) := by omega
-      rw [dsincProd, if_pos hpar, ih (v / 2) (k / 2)]
+      rw [dsincProd, ite_eq_left hpar, ih (v / 2) (k / 2)]
       conv_rhs => rw [hk]
       rw [dsinc_succ_even]
     · have hk : k = 2 * (k / 2) + 1 := by omega
-      rw [dsincProd, if_neg hpar, ih ((v - 1) / 2) (k / 2)]
+      rw [dsincProd, ite_eq_right hpar, ih ((v - 1) / 2) (k / 2)]
       conv_rhs => rw [hk]
       rw [dsinc_succ_odd_uniform]
 

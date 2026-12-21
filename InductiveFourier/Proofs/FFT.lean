@@ -21,7 +21,7 @@ theorem fft_F : ∀ (n k : Nat) (j : Fin (2 ^ n)),
     fft n (1 / 2) (F n k) j = if j.val = bitrev n k then 1 else 0
   | 0, k, j => by
     have h : j.val = 0 := by have := j.isLt; have : 2 ^ 0 = 1 := rfl; omega
-    simp [fft, F, bitrev, h]
+    simp [fft, F, bitrev]
   | n + 1, k, j => by
     have hlt := bitrev_lt n (k / 2)
     obtain ⟨q, rfl | rfl⟩ := Nat.even_or_odd' k
@@ -34,7 +34,7 @@ theorem fft_F : ∀ (n k : Nat) (j : Fin (2 ^ n)),
       unfold concat
       split
       · rw [fft_F n q]
-      · rw [if_neg (by omega)]; rfl
+      · rw [ite_eq_right (by omega)]; rfl
     · have hb : bitrev (n + 1) (2 * q + 1) = 2 ^ n + bitrev n q := by
         simp only [bitrev]
         rw [show (2 * q + 1) % 2 = 1 by omega, show (2 * q + 1) / 2 = q by omega]; simp
@@ -43,11 +43,11 @@ theorem fft_F : ∀ (n k : Nat) (j : Fin (2 ^ n)),
       simp only [fft, butterfly_odd_avg, fft_zero, hb]
       unfold concat
       split
-      · rw [if_neg (by omega)]; rfl
+      · rw [ite_eq_right (by omega)]; rfl
       · rw [fft_F n q]
         by_cases hj : j.val - 2 ^ n = bitrev n q
-        · rw [if_pos hj, if_pos (by omega)]
-        · rw [if_neg hj, if_neg (by omega)]
+        · rw [ite_eq_left hj, ite_eq_left (by omega)]
+        · rw [ite_eq_right hj, ite_eq_right (by omega)]
 
 theorem fft_F_orthogonal (n k k' : Nat) (hk : k < 2 ^ n) (hk' : k' < 2 ^ n) (hne : k ≠ k')
     (j : Fin (2 ^ n)) : fft n (1 / 2) (F n k) j * fft n (1 / 2) (F n k') j = 0 := by
