@@ -1,0 +1,168 @@
+-- Proofs for inverse FFT round trips (`invButterfly_butterfly`, `ifft_fft_roundtrip`, `ifft_fft_avg`).
+from Prim.Native.Nat use suc, zero, ℕ, ◌+◌ as ◌+ℕ◌, ◌-◌ as ◌-ℕ◌, ◌<◌
+from inductive_fourier.Domain.Binary use pow2
+from inductive_fourier.Domain.Complex use conj, cpow, ofReal, ℂ, ◌*ℂ◌, ◌+ℂ◌, ◌-ℂ◌
+from inductive_fourier.Domain.Fourier use butterflyStage, concat, fft, halves, ifft, invButterflyStage, τ
+from inductive_fourier.Proofs.Butterfly use conj_tau_pow_mul
+from inductive_fourier.Proofs.Complex use c_mul_assoc, c_mul_comm, c_one_mul, ℂ_ext
+from native.Bool use ltb
+from reals.Dedekind use ℝ
+from reals.Dedekind.Real use ℝ_field
+from reals.Field.CompleteField use whole, ½, 𝟘, 𝟙, ◌*◌, ◌+◌, ◌-◌
+from reals.Field.FieldLaws use algebra, fold-rat, reify
+from reals.Solver.Linear use lin, multiple, of_≡, over, to_≡
+from reals.Solver.Poly use alike, follows, var
+from reals.Solver.Ring use ring
+from std.Bool use Bool, cond, false, true
+from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+
+cancel_add_sub_left :
+    (c c' x y : ℝ) → whole 2 * c * c' ≡ 𝟙 → c' * (c * (x + y) + c * (x - y)) ≡ x
+cancel_add_sub_left =
+    over (algebra ℝ) 4 _ λ ρ.
+      simp (reify, fold-rat ρ) λ h. to_≡ (lin (multiple (var 2) (of_≡ h)) unfold follows in tt)
+
+cancel_add_sub_right :
+    (c c' x y : ℝ) → whole 2 * c * c' ≡ 𝟙 → c' * (c * (x + y) - c * (x - y)) ≡ y
+cancel_add_sub_right =
+    over (algebra ℝ) 4 _ λ ρ.
+      simp (reify, fold-rat ρ) λ h. to_≡ (lin (multiple (var 3) (of_≡ h)) unfold follows in tt)
+
+c_scale_cancel_left :
+    (c c' : ℝ) → whole 2 * c * c' ≡ 𝟙 → (x y : ℂ) →
+    ofReal c' *ℂ ((ofReal c *ℂ (x +ℂ y)) +ℂ (ofReal c *ℂ (x -ℂ y))) ≡ x
+c_scale_cancel_left c c' hc x y =
+    ℂ_ext (re_eq c c' x.re x.im y.re y.im ∙ cancel_add_sub_left c c' x.re y.re hc)
+          (im_eq c c' x.re x.im y.re y.im ∙ cancel_add_sub_left c c' x.im y.im hc)
+  where
+    re_eq : (c c' xr xi yr yi : ℝ) →
+        (ofReal c' *ℂ ((ofReal c *ℂ (record { re = xr; im = xi } +ℂ record { re = yr; im = yi }))
+          +ℂ (ofReal c *ℂ (record { re = xr; im = xi } -ℂ record { re = yr; im = yi })))).re
+        ≡ c' * (c * (xr + yr) + c * (xr - yr))
+    re_eq = over (algebra ℝ) 6 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+    im_eq : (c c' xr xi yr yi : ℝ) →
+        (ofReal c' *ℂ ((ofReal c *ℂ (record { re = xr; im = xi } +ℂ record { re = yr; im = yi }))
+          +ℂ (ofReal c *ℂ (record { re = xr; im = xi } -ℂ record { re = yr; im = yi })))).im
+        ≡ c' * (c * (xi + yi) + c * (xi - yi))
+    im_eq = over (algebra ℝ) 6 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+
+c_scale_cancel_right :
+    (c c' : ℝ) → whole 2 * c * c' ≡ 𝟙 → (x y : ℂ) →
+    ofReal c' *ℂ ((ofReal c *ℂ (x +ℂ y)) -ℂ (ofReal c *ℂ (x -ℂ y))) ≡ y
+c_scale_cancel_right c c' hc x y =
+    ℂ_ext (re_eq c c' x.re x.im y.re y.im ∙ cancel_add_sub_right c c' x.re y.re hc)
+          (im_eq c c' x.re x.im y.re y.im ∙ cancel_add_sub_right c c' x.im y.im hc)
+  where
+    re_eq : (c c' xr xi yr yi : ℝ) →
+        (ofReal c' *ℂ ((ofReal c *ℂ (record { re = xr; im = xi } +ℂ record { re = yr; im = yi }))
+          -ℂ (ofReal c *ℂ (record { re = xr; im = xi } -ℂ record { re = yr; im = yi })))).re
+        ≡ c' * (c * (xr + yr) - c * (xr - yr))
+    re_eq = over (algebra ℝ) 6 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+    im_eq : (c c' xr xi yr yi : ℝ) →
+        (ofReal c' *ℂ ((ofReal c *ℂ (record { re = xr; im = xi } +ℂ record { re = yr; im = yi }))
+          -ℂ (ofReal c *ℂ (record { re = xr; im = xi } -ℂ record { re = yr; im = yi })))).im
+        ≡ c' * (c * (xi + yi) - c * (xi - yi))
+    im_eq = over (algebra ℝ) 6 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+
+tau_cancel_diff :
+    (n j : ℕ) (c : ℝ) (z : ℂ) →
+    cpow (τ n) j *ℂ (ofReal c *ℂ (cpow (conj (τ n)) j *ℂ z)) ≡ ofReal c *ℂ z
+tau_cancel_diff n j c z =
+    sym (c_mul_assoc (cpow (τ n) j) (ofReal c) (cpow (conj (τ n)) j *ℂ z))
+    ∙ ap (λ w. w *ℂ (cpow (conj (τ n)) j *ℂ z)) (c_mul_comm (cpow (τ n) j) (ofReal c))
+    ∙ c_mul_assoc (ofReal c) (cpow (τ n) j) (cpow (conj (τ n)) j *ℂ z)
+    ∙ ap (λ w. ofReal c *ℂ w)
+        (sym (c_mul_assoc (cpow (τ n) j) (cpow (conj (τ n)) j) z)
+          ∙ ap (λ w. w *ℂ z) (c_mul_comm (cpow (τ n) j) (cpow (conj (τ n)) j) ∙ conj_tau_pow_mul n j)
+          ∙ c_one_mul z)
+
+pub invButterfly_butterfly :
+    (n : ℕ) (c c' : ℝ) → whole 2 * c * c' ≡ 𝟙 → (x : ℕ → ℂ) (i : ℕ) → i < pow2 (suc n) →
+    invButterflyStage n c' (butterflyStage n c x).0 (butterflyStage n c x).1 i ≡ x i
+invButterfly_butterfly n c c' hc x i hi = go (ltb i (pow2 n)) refl
+  where
+    go : (b : Bool) → ltb i (pow2 n) ≡ b →
+        cond b
+          (ofReal c' *ℂ ((butterflyStage n c x).0 i +ℂ (cpow (τ n) i *ℂ (butterflyStage n c x).1 i)))
+          (ofReal c' *ℂ ((butterflyStage n c x).0 (i -ℕ pow2 n) -ℂ (cpow (τ n) (i -ℕ pow2 n) *ℂ (butterflyStage n c x).1 (i -ℕ pow2 n))))
+        ≡ x i
+    go true _ =
+        ap (λ w. ofReal c' *ℂ ((butterflyStage n c x).0 i +ℂ w))
+          (tau_cancel_diff n i c (x i -ℂ x (i +ℕ pow2 n)))
+        ∙ c_scale_cancel_left c c' hc (x i) (x (i +ℕ pow2 n))
+    go false hb =
+        let hidx : (i -ℕ pow2 n) +ℕ pow2 n ≡ i = grind hb in
+        ap (λ w. ofReal c' *ℂ ((butterflyStage n c x).0 (i -ℕ pow2 n) -ℂ w))
+          (tau_cancel_diff n (i -ℕ pow2 n) c (x (i -ℕ pow2 n) -ℂ x ((i -ℕ pow2 n) +ℕ pow2 n)))
+        ∙ c_scale_cancel_right c c' hc (x (i -ℕ pow2 n)) (x ((i -ℕ pow2 n) +ℕ pow2 n))
+        ∙ ap x hidx
+
+invButterfly_congr :
+    (n : ℕ) (c' : ℝ) (a a' b b' : ℕ → ℂ) →
+    ((j : ℕ) → j < pow2 n → a j ≡ a' j) →
+    ((j : ℕ) → j < pow2 n → b j ≡ b' j) →
+    (i : ℕ) → i < pow2 (suc n) →
+    invButterflyStage n c' a b i ≡ invButterflyStage n c' a' b' i
+invButterfly_congr n c' a a' b b' ha hb i hi = go (ltb i (pow2 n)) refl
+  where
+    go : (t : Bool) → ltb i (pow2 n) ≡ t →
+        cond t
+          (ofReal c' *ℂ (a i +ℂ (cpow (τ n) i *ℂ b i)))
+          (ofReal c' *ℂ (a (i -ℕ pow2 n) -ℂ (cpow (τ n) (i -ℕ pow2 n) *ℂ b (i -ℕ pow2 n))))
+        ≡ cond t
+          (ofReal c' *ℂ (a' i +ℂ (cpow (τ n) i *ℂ b' i)))
+          (ofReal c' *ℂ (a' (i -ℕ pow2 n) -ℂ (cpow (τ n) (i -ℕ pow2 n) *ℂ b' (i -ℕ pow2 n))))
+    go true ht =
+        let hi' : i < pow2 n = grind ht in
+        rw (ha i hi', hb i hi') refl
+    go false ht =
+        let hi' : i -ℕ pow2 n < pow2 n = grind (ht, hi) in
+        rw (ha (i -ℕ pow2 n) hi', hb (i -ℕ pow2 n) hi') refl
+
+pub ifft_congr :
+    (n : ℕ) (c' : ℝ) (x y : ℕ → ℂ) →
+    ((j : ℕ) → j < pow2 n → x j ≡ y j) →
+    (i : ℕ) → i < pow2 n →
+    ifft n c' x i ≡ ifft n c' y i
+unfolding ifft
+ifft_congr zero c' x y h i hi = h i hi
+ifft_congr (suc n) c' x y h i hi =
+    invButterfly_congr n c'
+      (ifft n c' (halves n x).0) (ifft n c' (halves n y).0)
+      (ifft n c' (halves n x).1) (ifft n c' (halves n y).1)
+      (λ j hj. ifft_congr n c' (halves n x).0 (halves n y).0 (λ k hk. h k omega) j hj)
+      (λ j hj. ifft_congr n c' (halves n x).1 (halves n y).1 (λ k hk. h (k +ℕ pow2 n) omega) j hj)
+      i hi
+
+pub ifft_fft_roundtrip :
+    (n : ℕ) (c c' : ℝ) → whole 2 * c * c' ≡ 𝟙 → (x : ℕ → ℂ) (i : ℕ) → i < pow2 n →
+    ifft n c' (fft n c x) i ≡ x i
+unfolding ifft fft
+ifft_fft_roundtrip zero c c' hc x i hi = refl
+ifft_fft_roundtrip (suc n) c c' hc x i hi =
+    let hL : (j : ℕ) → j < pow2 n →
+        (halves n (concat n (fft n c (butterflyStage n c x).0) (fft n c (butterflyStage n c x).1))).0 j
+        ≡ fft n c (butterflyStage n c x).0 j =
+      λ j hj. let hb : ltb j (pow2 n) ≡ true = grind hj in rw hb refl in
+    let hR : (j : ℕ) → j < pow2 n →
+        (halves n (concat n (fft n c (butterflyStage n c x).0) (fft n c (butterflyStage n c x).1))).1 j
+        ≡ fft n c (butterflyStage n c x).1 j =
+      λ j hj.
+        let hb : ltb (j +ℕ pow2 n) (pow2 n) ≡ false = grind in
+        let hs : (j +ℕ pow2 n) -ℕ pow2 n ≡ j = omega in
+        rw (hb, hs) refl in
+    invButterfly_congr n c'
+      (ifft n c' (halves n (concat n (fft n c (butterflyStage n c x).0) (fft n c (butterflyStage n c x).1))).0)
+      (butterflyStage n c x).0
+      (ifft n c' (halves n (concat n (fft n c (butterflyStage n c x).0) (fft n c (butterflyStage n c x).1))).1)
+      (butterflyStage n c x).1
+      (λ j hj. ifft_congr n c' _ _ hL j hj ∙ ifft_fft_roundtrip n c c' hc (butterflyStage n c x).0 j hj)
+      (λ j hj. ifft_congr n c' _ _ hR j hj ∙ ifft_fft_roundtrip n c c' hc (butterflyStage n c x).1 j hj)
+      i hi
+    ∙ invButterfly_butterfly n c c' hc x i hi
+
+pub ifft_fft_avg : (n : ℕ) (x : ℕ → ℂ) (i : ℕ) → i < pow2 n → ifft n 𝟙 (fft n ½ x) i ≡ x i
+ifft_fft_avg n x i hi = ifft_fft_roundtrip n ½ 𝟙 (scale_eq 𝟘) x i hi
+  where
+    scale_eq : (u : ℝ) → whole {R = ℝ} 2 * ½ * 𝟙 ≡ 𝟙
+    scale_eq = over (algebra ℝ) 1 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)

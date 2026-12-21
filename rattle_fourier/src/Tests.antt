@@ -1,0 +1,2 @@
+-- Computational unit tests for the functional Domain layer.
+pub mod BinaryTests

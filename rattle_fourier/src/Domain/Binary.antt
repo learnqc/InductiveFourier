@@ -1,0 +1,33 @@
+-- Binary Domain: pure functional binary deconstruction, bit paths, and bit reversal.
+-- Zero proof declarations.
+from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌
+from native.Fin use Fin, mk
+from std.List use List, [], ◌∷◌
+
+-- 2^n as a native ℕ (recursing structurally on n).
+abbrev pub pow2 : ℕ → ℕ
+pow2 zero = 1
+pow2 (suc n) = 2 * pow2 n
+
+-- One deconstruction step: k ↦ (k / 2, k % 2).
+abbrev pub decomp : ℕ → ℕ × Fin 2
+decomp k = (k / 2, mk (k % 2) omega)
+
+-- One construction step: (q, r) ↦ 2 * q + r.val.
+abbrev pub recomp : ℕ → Fin 2 → ℕ
+recomp q r = 2 * q + r.val
+
+-- Length-n LSB-first binary path of k.
+unfoldable pub bits : ℕ → ℕ → List (Fin 2)
+bits zero _ = []
+bits (suc n) k = (decomp k).1 ∷ bits n (decomp k).0
+
+-- Rebuild a natural number from an LSB-first bit path.
+unfoldable pub ofBits : List (Fin 2) → ℕ
+ofBits [] = 0
+ofBits (r ∷ rs) = recomp (ofBits rs) r
+
+-- Bit reversal of the low n bits of k: LSB first in, MSB first out.
+unfoldable pub bitrev : ℕ → ℕ → ℕ
+bitrev zero _ = 0
+bitrev (suc n) k = (k % 2) * pow2 n + bitrev n (k / 2)

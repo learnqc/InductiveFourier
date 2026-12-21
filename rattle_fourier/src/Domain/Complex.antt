@@ -1,0 +1,57 @@
+-- Complex Domain: complex numbers over AnTT's Dedekind reals ℝ and `cis`.
+-- Zero proof declarations.
+from Prim.Native.Nat use suc, zero, ℕ
+from reals.Analysis.Trig use cos, sin
+from reals.Dedekind use ℝ
+from reals.Dedekind.Real use ℝ_archimedean, ℝ_complete, ℝ_field
+from reals.Field.CompleteField use neg, 𝟘, 𝟙, ◌*◌, ◌+◌, ◌-◌
+
+-- Complex number as a pair of Dedekind reals (re, im).
+pub record ℂ : Type 1 where
+  pub re : ℝ
+  pub im : ℝ
+
+abbrev pub mkℂ : ℝ → ℝ → ℂ
+mkℂ x y = record { re = x; im = y }
+
+abbrev pub c0 : ℂ
+c0 = mkℂ 𝟘 𝟘
+
+abbrev pub c1 : ℂ
+c1 = mkℂ 𝟙 𝟘
+
+abbrev pub cI : ℂ
+cI = mkℂ 𝟘 𝟙
+
+abbrev pub ofReal : ℝ → ℂ
+ofReal r = mkℂ r 𝟘
+
+abbrev pub cneg : ℂ → ℂ
+cneg z = mkℂ (neg z.re) (neg z.im)
+
+abbrev pub conj : ℂ → ℂ
+conj z = mkℂ z.re (neg z.im)
+
+abbrev pub ◌+ℂ◌ : ℂ → ℂ → ℂ
+a +ℂ b = mkℂ (a.re + b.re) (a.im + b.im)
+
+abbrev pub ◌-ℂ◌ : ℂ → ℂ → ℂ
+a -ℂ b = mkℂ (a.re - b.re) (a.im - b.im)
+
+abbrev pub ◌*ℂ◌ : ℂ → ℂ → ℂ
+a *ℂ b = mkℂ (a.re * b.re - a.im * b.im) (a.re * b.im + a.im * b.re)
+
+infixl 6 ◌+ℂ◌
+infixl 6 ◌-ℂ◌
+infixl 7 ◌*ℂ◌
+
+abbrev pub normSq : ℂ → ℝ
+normSq z = z.re * z.re + z.im * z.im
+
+unfoldable pub cpow : ℂ → ℕ → ℂ
+cpow _ zero = c1
+cpow z (suc n) = cpow z n *ℂ z
+
+-- Unit-circle point at angle θ: cis θ = cos θ + i sin θ.
+abbrev pub cis : ℝ → ℂ
+cis θ = mkℂ (cos θ) (sin θ)

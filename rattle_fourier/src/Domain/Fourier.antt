@@ -1,0 +1,87 @@
+-- Fourier Domain: angles, roots, basis sequences, DIF butterfly, FFT, IFFT, QFT, and ℓ² norm.
+-- Zero proof declarations.
+from Prim.Native.Nat use suc, zero, ℕ, ◌+◌ as ◌+ℕ◌, ◌-◌ as ◌-ℕ◌
+from inductive_fourier.Domain.Binary use pow2
+from inductive_fourier.Domain.Complex use cis, conj, cpow, normSq, ofReal, ℂ, ◌*ℂ◌, ◌+ℂ◌, ◌-ℂ◌
+from native.Bool use ltb
+from reals.Analysis.Pi use π
+from reals.Analysis.Sqrt use inv_sqrt
+from reals.Dedekind use ℝ
+from reals.Dedekind.Real use ℝ_field
+from reals.Field.CompleteField use whole, ½, 𝟙, ◌*◌
+from reals.Field.Sum use sum
+from reals.Rational.Rat use ◌//◌
+from std.Bool use cond
+
+-- (1/2)^n in ℝ.
+unfoldable pub halfPow : ℕ → ℝ
+halfPow zero = 𝟙
+halfPow (suc n) = ½ * halfPow n
+
+-- Covering `k * L` in `N = 2^n` equal steps.
+abbrev pub step : ℕ → ℕ → ℝ → ℝ
+step n k L = whole k * halfPow n * L
+
+-- The k-th of the 2^n equal steps around the unit circle (L = 2π).
+abbrev pub w : ℕ → ℕ → ℂ
+w n k = cis (step n k (whole 2 * π))
+
+-- Fourier basis sequence of length 2^n: j ↦ (w n k)^j.
+abbrev pub F : ℕ → ℕ → ℕ → ℂ
+F n k j = cpow (w n k) j
+
+-- Base twiddle: one fine half-step π / 2^n.
+abbrev pub τ : ℕ → ℂ
+τ n = cis (π * halfPow n)
+
+-- Split a length-2^(n+1) signal into its left and right halves of length 2^n.
+abbrev pub halves : ℕ → (ℕ → ℂ) → (ℕ → ℂ) × (ℕ → ℂ)
+halves n x = (λ j. x j, λ j. x (j +ℕ pow2 n))
+
+-- Concatenate two length-2^n halves into a length-2^(n+1) signal.
+abbrev pub concat : ℕ → (ℕ → ℂ) → (ℕ → ℂ) → (ℕ → ℂ)
+concat n a b i = cond (ltb i (pow2 n)) (a i) (b (i -ℕ pow2 n))
+
+-- Generic DIF butterfly stage scaled by c.
+abbrev pub butterflyStage : ℕ → ℝ → (ℕ → ℂ) → (ℕ → ℂ) × (ℕ → ℂ)
+butterflyStage n c x =
+    (λ j. ofReal c *ℂ ((halves n x).0 j +ℂ (halves n x).1 j),
+     λ j. ofReal c *ℂ (cpow (conj (τ n)) j *ℂ ((halves n x).0 j -ℂ (halves n x).1 j)))
+
+-- Quantum / unitary scalar: 1 / √2.
+abbrev pub isqrt2 : ℝ
+isqrt2 = inv_sqrt (2 // 1)
+
+-- (1 / √2)^n in ℝ.
+unfoldable pub isqrt2Pow : ℕ → ℝ
+isqrt2Pow zero = 𝟙
+isqrt2Pow (suc n) = isqrt2 * isqrt2Pow n
+
+-- Normalized quantum basis vector Fhat n k j = (1/√2)^n * F n k j.
+abbrev pub Fhat : ℕ → ℕ → ℕ → ℂ
+Fhat n k j = ofReal (isqrt2Pow n) *ℂ F n k j
+
+-- Full DIF FFT: one butterfly stage, then recurse on both halves and concatenate.
+unfoldable pub fft : ℕ → ℝ → (ℕ → ℂ) → (ℕ → ℂ)
+fft zero _ x = x
+fft (suc n) c x = concat n (fft n c (butterflyStage n c x).0) (fft n c (butterflyStage n c x).1)
+
+-- Inverse butterfly stage: pre-twiddled with forward `τ n`, sum/difference, scale `c'`.
+abbrev pub invButterflyStage : ℕ → ℝ → (ℕ → ℂ) → (ℕ → ℂ) → (ℕ → ℂ)
+invButterflyStage n c' a b =
+    concat n
+      (λ j. ofReal c' *ℂ (a j +ℂ (cpow (τ n) j *ℂ b j)))
+      (λ j. ofReal c' *ℂ (a j -ℂ (cpow (τ n) j *ℂ b j)))
+
+-- Recursive inverse FFT: recurse on both halves, then one inverse butterfly stage.
+unfoldable pub ifft : ℕ → ℝ → (ℕ → ℂ) → (ℕ → ℂ)
+ifft zero _ y = y
+ifft (suc n) c' y = invButterflyStage n c' (ifft n c' (halves n y).0) (ifft n c' (halves n y).1)
+
+-- Quantum FFT: all stages at the unitary scale `1 / √2`.
+abbrev pub qfft : ℕ → (ℕ → ℂ) → (ℕ → ℂ)
+qfft n x = fft n isqrt2 x
+
+-- Squared ℓ² norm over indices 0 .. M - 1.
+abbrev pub sqNorm : ℕ → (ℕ → ℂ) → ℝ
+sqNorm M x = sum (λ j. normSq (x j)) M

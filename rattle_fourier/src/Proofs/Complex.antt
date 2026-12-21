@@ -1,0 +1,178 @@
+-- Proofs for `Domain.Complex` (`ℂ` algebra, `normSq`, `cpow`, and `cis` identities).
+from Prim.Native.Nat use suc, zero, ℕ, ◌+◌ as ◌+ℕ◌
+from inductive_fourier.Domain.Complex use
+    c0, c1, cis, cneg, conj, cpow, normSq, ℂ, ◌*ℂ◌, ◌+ℂ◌, ◌-ℂ◌
+from reals.Analysis.Pi use cos-π, sin-π, π
+from reals.Analysis.Trig use cos, cos-add, cos-neg, cos-zero, pythagoras, sin, sin-add, sin-neg, sin-zero
+from reals.Dedekind use ℝ
+from reals.Dedekind.Real use ℝ_archimedean, ℝ_complete, ℝ_field
+from reals.Field.CompleteField use neg, whole, 𝟘, 𝟙, ◌*◌, ◌+◌, ◌-◌
+from reals.Field.FieldLaws use algebra, fold-rat, reify
+from reals.Field.Size use whole-suc
+from reals.Solver.Linear use over
+from reals.Solver.Poly use alike
+from reals.Solver.Ring use ring
+from std.Path use ap, sym, ◌∙◌, ◌≡◌
+
+pub ℂ_ext : {a b : ℂ} → a.re ≡ b.re → a.im ≡ b.im → a ≡ b
+ℂ_ext pr pi = λ i. record { re = pr i; im = pi i }
+
+ring_mul_comm_re : (a b c d : ℝ) → a * c - b * d ≡ c * a - d * b
+ring_mul_comm_re = over (algebra ℝ) 4 _ λ ρ. simp reify (ring _ _ _ _ unfold alike in tt)
+
+ring_mul_comm_im : (a b c d : ℝ) → a * d + b * c ≡ c * b + d * a
+ring_mul_comm_im = over (algebra ℝ) 4 _ λ ρ. simp reify (ring _ _ _ _ unfold alike in tt)
+
+ring_mul_assoc_re :
+    (a b c d e f : ℝ) → (a * c - b * d) * e - (a * d + b * c) * f ≡ a * (c * e - d * f) - b * (c * f + d * e)
+ring_mul_assoc_re = over (algebra ℝ) 6 _ λ ρ. simp reify (ring _ _ _ _ unfold alike in tt)
+
+ring_mul_assoc_im :
+    (a b c d e f : ℝ) → (a * c - b * d) * f + (a * d + b * c) * e ≡ a * (c * f + d * e) + b * (c * e - d * f)
+ring_mul_assoc_im = over (algebra ℝ) 6 _ λ ρ. simp reify (ring _ _ _ _ unfold alike in tt)
+
+ring_add_zero : (x : ℝ) → x + 𝟘 ≡ x
+ring_add_zero = over (algebra ℝ) 1 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+
+ring_zero_add : (x : ℝ) → 𝟘 + x ≡ x
+ring_zero_add = over (algebra ℝ) 1 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+
+ring_mul_one_re : (a b : ℝ) → a * 𝟙 - b * 𝟘 ≡ a
+ring_mul_one_re = over (algebra ℝ) 2 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+
+ring_mul_one_im : (a b : ℝ) → a * 𝟘 + b * 𝟙 ≡ b
+ring_mul_one_im = over (algebra ℝ) 2 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+
+ring_one_mul_re : (a b : ℝ) → 𝟙 * a - 𝟘 * b ≡ a
+ring_one_mul_re = over (algebra ℝ) 2 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+
+ring_one_mul_im : (a b : ℝ) → 𝟙 * b + 𝟘 * a ≡ b
+ring_one_mul_im = over (algebra ℝ) 2 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+
+ring_zero_mul_re : (a b : ℝ) → 𝟘 * a - 𝟘 * b ≡ 𝟘
+ring_zero_mul_re = over (algebra ℝ) 2 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+
+ring_zero_mul_im : (a b : ℝ) → 𝟘 * b + 𝟘 * a ≡ 𝟘
+ring_zero_mul_im = over (algebra ℝ) 2 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+
+ring_mul_zero_re : (a b : ℝ) → a * 𝟘 - b * 𝟘 ≡ 𝟘
+ring_mul_zero_re = over (algebra ℝ) 2 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+
+ring_mul_zero_im : (a b : ℝ) → a * 𝟘 + b * 𝟘 ≡ 𝟘
+ring_mul_zero_im = over (algebra ℝ) 2 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+
+ring_sub_self : (x : ℝ) → x - x ≡ 𝟘
+ring_sub_self = over (algebra ℝ) 1 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+
+ring_neg_zero : neg {R = ℝ} 𝟘 ≡ 𝟘
+ring_neg_zero = go 𝟘
+  where
+    go : (x : ℝ) → neg {R = ℝ} 𝟘 ≡ 𝟘
+    go = over (algebra ℝ) 1 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+
+ring_normSq_mul :
+    (a b c d : ℝ) → (a * c - b * d) * (a * c - b * d) + (a * d + b * c) * (a * d + b * c) ≡ (a * a + b * b) * (c * c + d * d)
+ring_normSq_mul = over (algebra ℝ) 4 _ λ ρ. simp reify (ring _ _ _ _ unfold alike in tt)
+
+ring_parallelogram :
+    (ar ai br bi : ℝ) → (ar + br) * (ar + br) + (ai + bi) * (ai + bi) + ((ar - br) * (ar - br) + (ai - bi) * (ai - bi)) ≡ whole 2 * (ar * ar + ai * ai + (br * br + bi * bi))
+ring_parallelogram = over (algebra ℝ) 4 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+
+pub c_mul_comm : (a b : ℂ) → a *ℂ b ≡ b *ℂ a
+c_mul_comm a b = ℂ_ext (ring_mul_comm_re a.re a.im b.re b.im) (ring_mul_comm_im a.re a.im b.re b.im)
+
+pub c_mul_assoc : (a b c : ℂ) → (a *ℂ b) *ℂ c ≡ a *ℂ (b *ℂ c)
+c_mul_assoc a b c = ℂ_ext (ring_mul_assoc_re a.re a.im b.re b.im c.re c.im) (ring_mul_assoc_im a.re a.im b.re b.im c.re c.im)
+
+pub c_mul_one : (z : ℂ) → z *ℂ c1 ≡ z
+c_mul_one z = ℂ_ext (ring_mul_one_re z.re z.im) (ring_mul_one_im z.re z.im)
+
+pub c_one_mul : (z : ℂ) → c1 *ℂ z ≡ z
+c_one_mul z = ℂ_ext (ring_one_mul_re z.re z.im) (ring_one_mul_im z.re z.im)
+
+pub c_zero_mul : (z : ℂ) → c0 *ℂ z ≡ c0
+c_zero_mul z = ℂ_ext (ring_zero_mul_re z.re z.im) (ring_zero_mul_im z.re z.im)
+
+pub c_mul_zero : (z : ℂ) → z *ℂ c0 ≡ c0
+c_mul_zero z = ℂ_ext (ring_mul_zero_re z.re z.im) (ring_mul_zero_im z.re z.im)
+
+pub c_add_zero : (z : ℂ) → z +ℂ c0 ≡ z
+c_add_zero z = ℂ_ext (ring_add_zero z.re) (ring_add_zero z.im)
+
+pub c_zero_add : (z : ℂ) → c0 +ℂ z ≡ z
+c_zero_add z = ℂ_ext (ring_zero_add z.re) (ring_zero_add z.im)
+
+pub c_sub_self : (z : ℂ) → z -ℂ z ≡ c0
+c_sub_self z = ℂ_ext (ring_sub_self z.re) (ring_sub_self z.im)
+
+pub normSq_mul : (a b : ℂ) → normSq (a *ℂ b) ≡ normSq a * normSq b
+normSq_mul a b = ring_normSq_mul a.re a.im b.re b.im
+
+pub normSq_parallelogram :
+    (a b : ℂ) → normSq (a +ℂ b) + normSq (a -ℂ b) ≡ whole 2 * (normSq a + normSq b)
+normSq_parallelogram a b = ring_parallelogram a.re a.im b.re b.im
+
+pub cpow_add : (z : ℂ) (m n : ℕ) → cpow z (m +ℕ n) ≡ cpow z m *ℂ cpow z n
+unfolding cpow
+cpow_add z m zero =
+    let h : m +ℕ 0 ≡ m = omega in
+    rw h (sym (c_mul_one (cpow z m)))
+cpow_add z m (suc n) =
+    let h1 : m +ℕ suc n ≡ suc (m +ℕ n) = omega in
+    rw h1 (ap (λ w. w *ℂ z) (cpow_add z m n) ∙ c_mul_assoc (cpow z m) (cpow z n) z)
+
+pub cpow_mul_base : (a b : ℂ) (n : ℕ) → cpow (a *ℂ b) n ≡ cpow a n *ℂ cpow b n
+unfolding cpow
+cpow_mul_base a b zero = sym (c_mul_one c1)
+cpow_mul_base a b (suc n) =
+    rw (cpow_mul_base a b n)
+      (c_mul_assoc (cpow a n) (cpow b n) (a *ℂ b)
+        ∙ ap (λ w. cpow a n *ℂ w)
+            (sym (c_mul_assoc (cpow b n) a b)
+              ∙ ap (λ w. w *ℂ b) (c_mul_comm (cpow b n) a)
+              ∙ c_mul_assoc a (cpow b n) b)
+        ∙ sym (c_mul_assoc (cpow a n) a (cpow b n *ℂ b)))
+
+pub cis_zero : cis 𝟘 ≡ c1
+cis_zero = ℂ_ext cos-zero sin-zero
+
+pub cis_pi : cis π ≡ cneg c1
+cis_pi = ℂ_ext cos-π (sin-π ∙ sym ring_neg_zero)
+
+pub cis_add : (a b : ℝ) → cis (a + b) ≡ cis a *ℂ cis b
+cis_add a b = ℂ_ext (cos-add a b) (sin-add a b ∙ add_comm_4 (sin a) (cos b) (cos a) (sin b))
+  where
+    add_comm_4 : (x y u v : ℝ) → x * y + u * v ≡ u * v + x * y
+    add_comm_4 = over (algebra ℝ) 4 _ λ ρ. simp reify (ring _ _ _ _ unfold alike in tt)
+
+pub conj_cis : (θ : ℝ) → conj (cis θ) ≡ cis (neg θ)
+conj_cis θ = ℂ_ext (sym (cos-neg θ)) (sym (sin-neg θ))
+
+pub normSq_cis : (θ : ℝ) → normSq (cis θ) ≡ 𝟙
+normSq_cis θ = swap_pyth (cos θ) (sin θ) ∙ pythagoras θ
+  where
+    swap_pyth : (c s : ℝ) → c * c + s * s ≡ s * s + c * c
+    swap_pyth = over (algebra ℝ) 2 _ λ ρ. simp reify (ring _ _ _ _ unfold alike in tt)
+
+pub cis_mul_conj : (θ : ℝ) → cis θ *ℂ conj (cis θ) ≡ c1
+cis_mul_conj θ = ℂ_ext (re_eq (cos θ) (sin θ) ∙ normSq_cis θ) (im_eq (cos θ) (sin θ))
+  where
+    re_eq : (c s : ℝ) → c * c - s * neg s ≡ c * c + s * s
+    re_eq = over (algebra ℝ) 2 _ λ ρ. simp reify (ring _ _ _ _ unfold alike in tt)
+    im_eq : (c s : ℝ) → c * neg s + s * c ≡ 𝟘
+    im_eq = over (algebra ℝ) 2 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+
+pub conj_cis_mul : (θ : ℝ) → conj (cis θ) *ℂ cis θ ≡ c1
+conj_cis_mul θ = c_mul_comm (conj (cis θ)) (cis θ) ∙ cis_mul_conj θ
+
+pub cis_pow : (θ : ℝ) (m : ℕ) → cpow (cis θ) m ≡ cis (whole m * θ)
+unfolding cpow
+cis_pow θ zero = sym (ap cis (zero_mul θ) ∙ cis_zero)
+  where
+    zero_mul : (x : ℝ) → whole 0 * x ≡ 𝟘
+    zero_mul = over (algebra ℝ) 1 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+cis_pow θ (suc m) =
+    rw (cis_pow θ m) (sym (cis_add (whole m * θ) θ) ∙ ap cis (step_angle (whole m) θ ∙ ap (λ w. w * θ) (sym (whole-suc m))))
+  where
+    step_angle : (w t : ℝ) → w * t + t ≡ (w + 𝟙) * t
+    step_angle = over (algebra ℝ) 2 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)

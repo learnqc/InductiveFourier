@@ -1,0 +1,43 @@
+-- Computational unit tests for `Domain.Binary` (checked by kernel reduction via `refl`).
+from inductive_fourier.Domain.Binary use bitrev, bits, decomp, ofBits, pow2, recomp
+from native.Bool use all_below, eqb
+from native.List use length
+from std.Bool use true
+from std.Path use refl, ◌≡◌
+
+pub test_pow2_4 : pow2 4 ≡ 16
+test_pow2_4 = refl
+
+pub test_decomp_13_q : (decomp 13).0 ≡ 6
+test_decomp_13_q = refl
+
+pub test_decomp_13_r : (decomp 13).1.val ≡ 1
+test_decomp_13_r = refl
+
+pub test_recomp_decomp_13 : recomp (decomp 13).0 (decomp 13).1 ≡ 13
+test_recomp_decomp_13 = refl
+
+pub test_ofBits_bits_13 : ofBits (bits 4 13) ≡ 13
+unfolding bits ofBits
+test_ofBits_bits_13 = refl
+
+pub test_bits_length_4 : length (bits 4 13) ≡ 4
+unfolding bits
+test_bits_length_4 = refl
+
+pub test_bitrev_4_13 : bitrev 4 13 ≡ 11
+unfolding bitrev
+test_bitrev_4_13 = refl
+
+pub test_bitrev_4_11 : bitrev 4 11 ≡ 13
+unfolding bitrev
+test_bitrev_4_11 = refl
+
+-- Exhaustive test on all k < 16: bitrev 4 is an involution and ofBits (bits 4 k) = k.
+pub test_bitrev_involution_16 : all_below 16 (λ k. eqb (bitrev 4 (bitrev 4 k)) k) ≡ true
+unfolding bitrev
+test_bitrev_involution_16 = refl
+
+pub test_ofBits_bits_all_16 : all_below 16 (λ k. eqb (ofBits (bits 4 k)) k) ≡ true
+unfolding bits ofBits
+test_ofBits_bits_all_16 = refl

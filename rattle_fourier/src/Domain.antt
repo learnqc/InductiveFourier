@@ -1,0 +1,4 @@
+-- Pure functional Domain layer (zero proofs).
+pub mod Binary
+pub mod Complex
+pub mod Fourier

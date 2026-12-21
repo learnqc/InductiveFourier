@@ -1,0 +1,59 @@
+-- Proofs for linear step function `step` and `halfPow`.
+from Prim.Native.Nat use suc, zero, ℕ, ◌*◌ as ◌*ℕ◌, ◌+◌ as ◌+ℕ◌
+from inductive_fourier.Domain.Binary use pow2
+from inductive_fourier.Domain.Fourier use halfPow, step
+from native.Fin use Fin
+from reals.Dedekind use ℝ
+from reals.Dedekind.Real use ℝ_field
+from reals.Field.CompleteField use whole, ½, 𝟙, ◌*◌, ◌+◌
+from reals.Field.FieldLaws use algebra, fold-rat, reify
+from reals.Field.Size use whole-suc
+from reals.Solver.Linear use over
+from reals.Solver.Poly use alike
+from reals.Solver.Ring use ring
+from std.Path use ap, sym, ◌∙◌, ◌≡◌
+
+pub whole_add : (a b : ℕ) → whole {R = ℝ} (a +ℕ b) ≡ whole a + whole b
+whole_add a zero =
+    let h : a +ℕ 0 ≡ a = omega in
+    rw h (sym (add_zero (whole a)))
+  where
+    add_zero : (x : ℝ) → x + whole 0 ≡ x
+    add_zero = over (algebra ℝ) 1 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+whole_add a (suc b) =
+    let h1 : a +ℕ suc b ≡ suc (a +ℕ b) = omega in
+    rw h1 (whole-suc (a +ℕ b) ∙ ap (λ w. w + 𝟙) (whole_add a b) ∙ regroup (whole a) (whole b) ∙ ap (λ w. whole a + w) (sym (whole-suc b)))
+  where
+    regroup : (x y : ℝ) → x + y + 𝟙 ≡ x + (y + 𝟙)
+    regroup = over (algebra ℝ) 2 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+
+pub whole_two_mul : (q : ℕ) → whole {R = ℝ} (2 *ℕ q) ≡ whole 2 * whole q
+whole_two_mul q =
+    let h : 2 *ℕ q ≡ q +ℕ q = omega in
+    rw h (whole_add q q ∙ double_eq (whole q))
+  where
+    double_eq : (x : ℝ) → x + x ≡ whole 2 * x
+    double_eq = over (algebra ℝ) 1 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+
+pub whole_pow2_mul_halfPow : (n : ℕ) → whole {R = ℝ} (pow2 n) * halfPow n ≡ 𝟙
+unfolding halfPow
+whole_pow2_mul_halfPow zero = one_mul 𝟙
+  where
+    one_mul : (x : ℝ) → whole {R = ℝ} 1 * 𝟙 ≡ 𝟙
+    one_mul = over (algebra ℝ) 1 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+whole_pow2_mul_halfPow (suc n) =
+    rw (whole_two_mul (pow2 n)) (cancel_two (whole (pow2 n)) (halfPow n) ∙ whole_pow2_mul_halfPow n)
+  where
+    cancel_two : (p h : ℝ) → whole 2 * p * (½ * h) ≡ p * h
+    cancel_two = over (algebra ℝ) 2 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+
+pub step_succ :
+    (n q : ℕ) (r : Fin 2) (L : ℝ) →
+    step (suc n) (2 *ℕ q +ℕ r.val) L ≡ step n q L + whole r.val * L * halfPow (suc n)
+unfolding halfPow
+step_succ n q r L =
+    rw (whole_add (2 *ℕ q) r.val, whole_two_mul q)
+      (step_alg (whole q) (whole r.val) (halfPow n) L)
+  where
+    step_alg : (q r h L : ℝ) → (whole 2 * q + r) * (½ * h) * L ≡ q * h * L + r * L * (½ * h)
+    step_alg = over (algebra ℝ) 4 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)

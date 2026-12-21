@@ -1,0 +1,124 @@
+-- Proofs for Fourier bases `w`, `F`, `τ`, half-period symmetry, and even/odd splitting.
+from Prim.Native.Nat use suc, zero, ℕ, ◌*◌ as ◌*ℕ◌, ◌+◌ as ◌+ℕ◌
+from inductive_fourier.Domain.Binary use pow2
+from inductive_fourier.Domain.Complex use c1, cis, cneg, cpow, ℂ, ◌*ℂ◌
+from inductive_fourier.Domain.Fourier use F, halfPow, halves, step, w, τ
+from inductive_fourier.Proofs.Angles use step_succ, whole_pow2_mul_halfPow
+from inductive_fourier.Proofs.Complex use
+    cis_add, cis_pi, cis_pow, cis_zero, cpow_add, cpow_mul_base, c_mul_comm, c_mul_one, c_one_mul,
+    ℂ_ext
+from native.Fin use Fin
+from reals.Analysis.Pi use π
+from reals.Dedekind use ℝ
+from reals.Dedekind.Real use ℝ_field
+from reals.Field.CompleteField use whole, ½, 𝟘, 𝟙, ◌*◌
+from reals.Field.FieldLaws use algebra, fold-rat, reify
+from reals.Solver.Linear use over
+from reals.Solver.Poly use alike
+from reals.Solver.Ring use ring
+from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+
+pub twiddle_step :
+    (n q : ℕ) (r : Fin 2) →
+    w (suc n) (2 *ℕ q +ℕ r.val) ≡ w n q *ℂ cis (whole r.val * π * halfPow n)
+unfolding halfPow
+twiddle_step n q r =
+    ap cis (step_succ n q r (whole 2 * π))
+    ∙ cis_add (step n q (whole 2 * π)) (whole r.val * (whole 2 * π) * (½ * halfPow n))
+    ∙ ap (λ z. w n q *ℂ cis z) (cancel_two (whole r.val) π (halfPow n))
+  where
+    cancel_two : (r p h : ℝ) → r * (whole 2 * p) * (½ * h) ≡ r * p * h
+    cancel_two = over (algebra ℝ) 3 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+
+pub twiddle_even : (n q : ℕ) → w (suc n) (2 *ℕ q) ≡ w n q
+twiddle_even n q =
+    let r0 : Fin 2 = record { val = 0; bound = omega } in
+    let hq : 2 *ℕ q ≡ 2 *ℕ q +ℕ 0 = omega in
+    ap (w (suc n)) hq
+    ∙ twiddle_step n q r0
+    ∙ ap (λ z. w n q *ℂ cis z) (zero_angle π (halfPow n))
+    ∙ ap (λ z. w n q *ℂ z) cis_zero
+    ∙ c_mul_one (w n q)
+  where
+    zero_angle : (p h : ℝ) → whole 0 * p * h ≡ 𝟘
+    zero_angle = over (algebra ℝ) 2 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+
+pub twiddle_odd : (n q : ℕ) → w (suc n) (2 *ℕ q +ℕ 1) ≡ w n q *ℂ τ n
+twiddle_odd n q =
+    let r1 : Fin 2 = record { val = 1; bound = omega } in
+    twiddle_step n q r1
+    ∙ ap (λ z. w n q *ℂ cis z) (one_angle π (halfPow n))
+  where
+    one_angle : (p h : ℝ) → whole 1 * p * h ≡ p * h
+    one_angle = over (algebra ℝ) 2 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+
+pub w_succ_pow_half : (n k : ℕ) → cpow (w (suc n) k) (pow2 n) ≡ cpow (cneg c1) k
+unfolding halfPow
+w_succ_pow_half n k =
+    cis_pow (step (suc n) k (whole 2 * π)) (pow2 n)
+    ∙ ap cis (angle_eq (whole (pow2 n)) (whole k) (halfPow n) π ∙ ap (λ u. u * (whole k * π)) (whole_pow2_mul_halfPow n) ∙ one_mul_ang (whole k * π))
+    ∙ sym (cis_pow π k)
+    ∙ ap (λ z. cpow z k) cis_pi
+  where
+    angle_eq : (p k h pi : ℝ) → p * (k * (½ * h) * (whole 2 * pi)) ≡ (p * h) * (k * pi)
+    angle_eq = over (algebra ℝ) 4 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+    one_mul_ang : (x : ℝ) → 𝟙 * x ≡ x
+    one_mul_ang = over (algebra ℝ) 1 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+
+pub half_period :
+    (n k j : ℕ) → cpow (w (suc n) k) (j +ℕ pow2 n) ≡ cpow (cneg c1) k *ℂ cpow (w (suc n) k) j
+half_period n k j =
+    cpow_add (w (suc n) k) j (pow2 n)
+    ∙ ap (λ z. cpow (w (suc n) k) j *ℂ z) (w_succ_pow_half n k)
+    ∙ c_mul_comm (cpow (w (suc n) k) j) (cpow (cneg c1) k)
+
+pub neg_one_pow_even : (q : ℕ) → cpow (cneg c1) (2 *ℕ q) ≡ c1
+unfolding cpow
+neg_one_pow_even zero = refl
+neg_one_pow_even (suc q) =
+    let h : 2 *ℕ suc q ≡ suc (suc (2 *ℕ q)) = omega in
+    rw h (ap (λ z. z *ℂ cneg c1 *ℂ cneg c1) (neg_one_pow_even q) ∙ neg_one_sq)
+  where
+    re_eq : (x : ℝ) → (c1 *ℂ cneg c1 *ℂ cneg c1).re ≡ c1.re
+    re_eq = over (algebra ℝ) 1 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+    im_eq : (x : ℝ) → (c1 *ℂ cneg c1 *ℂ cneg c1).im ≡ c1.im
+    im_eq = over (algebra ℝ) 1 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+    neg_one_sq : c1 *ℂ cneg c1 *ℂ cneg c1 ≡ c1
+    neg_one_sq = ℂ_ext (re_eq 𝟘) (im_eq 𝟘)
+
+pub neg_one_pow_odd : (q : ℕ) → cpow (cneg c1) (2 *ℕ q +ℕ 1) ≡ cneg c1
+unfolding cpow
+neg_one_pow_odd q =
+    let h : 2 *ℕ q +ℕ 1 ≡ suc (2 *ℕ q) = omega in
+    rw h (ap (λ z. z *ℂ cneg c1) (neg_one_pow_even q) ∙ c_one_mul (cneg c1))
+
+pub F_succ_even_left : (n q j : ℕ) → (halves n (F (suc n) (2 *ℕ q))).0 j ≡ F n q j
+F_succ_even_left n q j = ap (λ z. cpow z j) (twiddle_even n q)
+
+pub F_succ_even_right : (n q j : ℕ) → (halves n (F (suc n) (2 *ℕ q))).1 j ≡ F n q j
+F_succ_even_right n q j =
+    half_period n (2 *ℕ q) j
+    ∙ ap (λ z. z *ℂ cpow (w (suc n) (2 *ℕ q)) j) (neg_one_pow_even q)
+    ∙ c_one_mul (cpow (w (suc n) (2 *ℕ q)) j)
+    ∙ F_succ_even_left n q j
+
+pub F_succ_odd_left : (n q j : ℕ) → (halves n (F (suc n) (2 *ℕ q +ℕ 1))).0 j ≡ cpow (τ n) j *ℂ F n q j
+F_succ_odd_left n q j =
+    ap (λ z. cpow z j) (twiddle_odd n q)
+    ∙ cpow_mul_base (w n q) (τ n) j
+    ∙ c_mul_comm (F n q j) (cpow (τ n) j)
+
+pub F_succ_odd_right :
+    (n q j : ℕ) → (halves n (F (suc n) (2 *ℕ q +ℕ 1))).1 j ≡ cneg (cpow (τ n) j *ℂ F n q j)
+F_succ_odd_right n q j =
+    half_period n (2 *ℕ q +ℕ 1) j
+    ∙ ap (λ z. z *ℂ F (suc n) (2 *ℕ q +ℕ 1) j) (neg_one_pow_odd q)
+    ∙ ap (λ z. cneg c1 *ℂ z) (F_succ_odd_left n q j)
+    ∙ neg_one_mul (cpow (τ n) j *ℂ F n q j)
+  where
+    re_eq : (r i : ℝ) → (cneg c1 *ℂ record { re = r; im = i }).re ≡ (cneg (record { re = r; im = i })).re
+    re_eq = over (algebra ℝ) 2 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+    im_eq : (r i : ℝ) → (cneg c1 *ℂ record { re = r; im = i }).im ≡ (cneg (record { re = r; im = i })).im
+    im_eq = over (algebra ℝ) 2 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+    neg_one_mul : (z : ℂ) → cneg c1 *ℂ z ≡ cneg z
+    neg_one_mul z = ℂ_ext (re_eq z.re z.im) (im_eq z.re z.im)
