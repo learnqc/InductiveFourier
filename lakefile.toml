@@ -9,3 +9,7 @@ rev = "v4.35.0"
 
 [[lean_lib]]
 name = "InductiveFourier"
+
+[[lean_exe]]
+name = "test"
+root = "TestMain"
