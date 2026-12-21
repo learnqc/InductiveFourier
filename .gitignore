@@ -1,1 +1,26 @@
+# Lean 4 / Lake
 /.lake
+*.olean
+*.ilean
+
+# Rust / Cargo / Verus build artifacts & binaries
+target/
+**/target/
+verus_fourier/binary_verified
+verus_fourier/fourier_verified
+verus_fourier/proofs/binary_verified
+verus_fourier/proofs/fourier_verified
+*.dSYM/
+*.o
+*.a
+*.so
+*.dylib
+*.exe
+*.rlib
+*.rmeta
+
+# AnTT cache
+.antt-cache/
+
+# macOS
+.DS_Store
