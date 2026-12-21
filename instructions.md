@@ -1,11 +1,11 @@
 Create a new Lean 4 project (with Mathlib) called `InductiveFourier` that formalizes the inductive construction and deconstruction of natural numbers (binary) and Fourier bases (FFT / QFT butterfly stages) for lengths `N = 2^n`.
 
 ### Project Structure
-- `InductiveFourier/Binary.lean` — Binary construction/deconstruction of `Nat` (`k = 2q + r`).
-- `InductiveFourier/Angles.lean` — Linear step function `s(n, k, L)` and inductive step lemmas.
-- `InductiveFourier/FourierBase.lean` — `cis`, roots `w(n, k)`, Fourier basis sequences `F(n, k)`, half-period symmetry, and inductive construction from `n` to `n + 1`.
-- `InductiveFourier/Butterfly.lean` — Single-stage FFT butterfly (both unnormalized, `1/2`-normalized, and `1/sqrt(2)` unitary/quantum versions) and proof of action on `F(n+1, 2q)` and `F(n+1, 2q+1)`.
-- `InductiveFourier/FFT.lean` — Recursive full FFT as repeated stage application (mirroring successive division by 2) and round-trip/orthogonality theorems.
+- `lean_fourier` — Binary construction/deconstruction of `Nat` (`k = 2q + r`).
+- `lean_fourier` — Linear step function `s(n, k, L)` and inductive step lemmas.
+- `lean_fourier` — `cis`, roots `w(n, k)`, Fourier basis sequences `F(n, k)`, half-period symmetry, and inductive construction from `n` to `n + 1`.
+- `lean_fourier` — Single-stage FFT butterfly (both unnormalized, `1/2`-normalized, and `1/sqrt(2)` unitary/quantum versions) and proof of action on `F(n+1, 2q)` and `F(n+1, 2q+1)`.
+- `lean_fourier` — Recursive full FFT as repeated stage application (mirroring successive division by 2) and round-trip/orthogonality theorems.
 
 ### Exact Mathematical Specification
 

@@ -12,7 +12,7 @@ On the unit circle ($L = 2\pi$), this induces the Decimation-in-Frequency (DIF /
 
 ## Project Structure
 
-All modules live under `InductiveFourier/` and are re-exported by `InductiveFourier.lean`:
+All modules live under `lean_fourier` and are re-exported by `InductiveFourier.lean`:
 
 | Module | Contents & Key Theorems |
 | :--- | :--- |
@@ -60,7 +60,7 @@ On the unit circle ($L = 2\pi$), this induces the Decimation-in-Frequency (DIF /
 
 ## Project Structure
 
-All modules live under `InductiveFourier/` and are re-exported by `InductiveFourier.lean`:
+All modules live under `lean_fourier` and are re-exported by `InductiveFourier.lean`:
 
 | Module | Contents & Key Theorems |
 | :--- | :--- |
