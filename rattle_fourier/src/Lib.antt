@@ -1,9 +1,4 @@
--- InductiveFourier in AnTT (Rattle's proof assistant).
-pub mod Binary
-pub mod Complex
-pub mod Angles
-pub mod FourierBase
-pub mod Butterfly
-pub mod FFT
-pub mod InverseFFT
-pub mod Unitarity
+-- InductiveFourier in AnTT: clean separation of Domain, Tests, and Proofs.
+pub mod Domain
+pub mod Tests
+pub mod Proofs
