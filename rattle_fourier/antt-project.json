@@ -1,0 +1,9 @@
+{
+  "name": "inductive_fourier",
+  "mounts": {
+    "std": "/Users/lg/DevLean/rattle/antt/lib",
+    "native": "/Users/lg/DevLean/rattle/antt/lib/native",
+    "reals": "/Users/lg/DevLean/rattle/antt/lib/reals"
+  },
+  "native-extensions": ["nat"]
+}

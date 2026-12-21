@@ -1,0 +1,157 @@
+-- Single-stage Decimation-in-Frequency (DIF / Gentleman-Sande) butterfly
+-- parameterized by a real scalar `c`, with unnormalized, averaged (c = 1/2),
+-- and quantum/unitary (c = 1/√2) specializations.
+from Prim.Native.Nat use suc, zero, ℕ, ◌*◌ as ◌*ℕ◌, ◌+◌ as ◌+ℕ◌
+from inductive_fourier.Complex use
+    c0, c1, c_mul_assoc, c_mul_one, c_one_mul, cneg, conj, conj_cis_mul, cpow,
+    cpow_mul_base, ofReal, ℂ, ℂ_ext, ◌*ℂ◌, ◌+ℂ◌, ◌-ℂ◌
+from inductive_fourier.FourierBase use
+    F, F_succ_even_left, F_succ_even_right, F_succ_odd_left, F_succ_odd_right, halves, τ
+from reals.Analysis.Sqrt use inv_sqrt
+from reals.Dedekind use ℝ
+from reals.Dedekind.Real use ℝ_archimedean, ℝ_complete, ℝ_field
+from reals.Field.CompleteField use neg, whole, ½, 𝟘, 𝟙, ◌*◌, ◌+◌, ◌-◌
+from reals.Field.FieldLaws use algebra, fold-rat, reify
+from reals.Rational.Rat use ◌//◌
+from reals.Solver.Linear use over
+from reals.Solver.Poly use alike
+from reals.Solver.Ring use ring
+from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+
+-- Generic DIF butterfly stage scaled by c:
+--   left  branch: c * (x_L j + x_R j)
+--   right branch: c * (conj (τ n)^j * (x_L j - x_R j))
+abbrev pub butterflyStage : ℕ → ℝ → (ℕ → ℂ) → (ℕ → ℂ) × (ℕ → ℂ)
+butterflyStage n c x =
+    (λ j. ofReal c *ℂ ((halves n x).0 j +ℂ (halves n x).1 j),
+     λ j. ofReal c *ℂ (cpow (conj (τ n)) j *ℂ ((halves n x).0 j -ℂ (halves n x).1 j)))
+
+pub conj_tau_pow_mul : (n j : ℕ) → cpow (conj (τ n)) j *ℂ cpow (τ n) j ≡ c1
+unfolding cpow
+conj_tau_pow_mul n j =
+    sym (cpow_mul_base (conj (τ n)) (τ n) j)
+    ∙ ap (λ z. cpow z j) (conj_cis_mul _)
+    ∙ cpow_one j
+  where
+    cpow_one : (m : ℕ) → cpow c1 m ≡ c1
+    cpow_one zero = refl
+    cpow_one (suc m) = ap (λ z. z *ℂ c1) (cpow_one m) ∙ c_mul_one c1
+
+pub c_double : (c : ℝ) (z : ℂ) → ofReal c *ℂ (z +ℂ z) ≡ ofReal (whole 2 * c) *ℂ z
+c_double c z =
+    ℂ_ext
+      (re_eq c z.re z.im)
+      (im_eq c z.re z.im)
+  where
+    re_eq : (c r i : ℝ) → c * (r + r) - 𝟘 * (i + i) ≡ whole 2 * c * r - 𝟘 * i
+    re_eq = over (algebra ℝ) 3 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+    im_eq : (c r i : ℝ) → c * (i + i) + 𝟘 * (r + r) ≡ whole 2 * c * i + 𝟘 * r
+    im_eq = over (algebra ℝ) 3 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+
+pub c_sub_self_mul : (a z : ℂ) → a *ℂ (z -ℂ z) ≡ c0
+c_sub_self_mul a z =
+    ℂ_ext
+      (re_eq a.re a.im z.re z.im)
+      (im_eq a.re a.im z.re z.im)
+  where
+    re_eq : (ar ai zr zi : ℝ) → ar * (zr - zr) - ai * (zi - zi) ≡ 𝟘
+    re_eq = over (algebra ℝ) 4 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+    im_eq : (ar ai zr zi : ℝ) → ar * (zi - zi) + ai * (zr - zr) ≡ 𝟘
+    im_eq = over (algebra ℝ) 4 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+
+pub c_add_neg_mul : (a z : ℂ) → a *ℂ (z +ℂ cneg z) ≡ c0
+c_add_neg_mul a z =
+    ℂ_ext
+      (re_eq a.re a.im z.re z.im)
+      (im_eq a.re a.im z.re z.im)
+  where
+    re_eq : (ar ai zr zi : ℝ) → ar * (zr + neg zr) - ai * (zi + neg zi) ≡ 𝟘
+    re_eq = over (algebra ℝ) 4 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+    im_eq : (ar ai zr zi : ℝ) → ar * (zi + neg zi) + ai * (zr + neg zr) ≡ 𝟘
+    im_eq = over (algebra ℝ) 4 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+
+pub c_sub_neg : (z : ℂ) → z -ℂ cneg z ≡ z +ℂ z
+c_sub_neg z =
+    ℂ_ext (re_eq z.re) (re_eq z.im)
+  where
+    re_eq : (r : ℝ) → r - neg r ≡ r + r
+    re_eq = over (algebra ℝ) 1 _ λ ρ. simp reify (ring _ _ _ _ unfold alike in tt)
+
+-- Generic even stage action: maps F (n + 1) (2 * q) to ((2c) * F n q, 0).
+pub butterfly_even_left :
+    (n q : ℕ) (c : ℝ) (j : ℕ) →
+    (butterflyStage n c (F (suc n) (2 *ℕ q))).0 j ≡ ofReal (whole 2 * c) *ℂ F n q j
+butterfly_even_left n q c j =
+    rw (F_succ_even_left n q j, F_succ_even_right n q j) (c_double c (F n q j))
+
+pub butterfly_even_right :
+    (n q : ℕ) (c : ℝ) (j : ℕ) →
+    (butterflyStage n c (F (suc n) (2 *ℕ q))).1 j ≡ c0
+butterfly_even_right n q c j =
+    rw (F_succ_even_left n q j, F_succ_even_right n q j)
+      (ap (λ z. ofReal c *ℂ z) (c_sub_self_mul (cpow (conj (τ n)) j) (F n q j))
+        ∙ c_mul_zero_r (ofReal c))
+  where
+    re_eq : (r i : ℝ) → (record { re = r; im = i } *ℂ c0).re ≡ 𝟘
+    re_eq = over (algebra ℝ) 2 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+    im_eq : (r i : ℝ) → (record { re = r; im = i } *ℂ c0).im ≡ 𝟘
+    im_eq = over (algebra ℝ) 2 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+    c_mul_zero_r : (z : ℂ) → z *ℂ c0 ≡ c0
+    c_mul_zero_r z = ℂ_ext (re_eq z.re z.im) (im_eq z.re z.im)
+
+-- Generic odd stage action: maps F (n + 1) (2 * q + 1) to (0, (2c) * F n q).
+pub butterfly_odd_left :
+    (n q : ℕ) (c : ℝ) (j : ℕ) →
+    (butterflyStage n c (F (suc n) (2 *ℕ q +ℕ 1))).0 j ≡ c0
+butterfly_odd_left n q c j =
+    rw (F_succ_odd_left n q j, F_succ_odd_right n q j)
+      (c_add_neg_mul (ofReal c) (cpow (τ n) j *ℂ F n q j))
+
+pub butterfly_odd_right :
+    (n q : ℕ) (c : ℝ) (j : ℕ) →
+    (butterflyStage n c (F (suc n) (2 *ℕ q +ℕ 1))).1 j ≡ ofReal (whole 2 * c) *ℂ F n q j
+butterfly_odd_right n q c j =
+    rw (F_succ_odd_left n q j, F_succ_odd_right n q j)
+      (ap (λ z. ofReal c *ℂ (cpow (conj (τ n)) j *ℂ z)) (c_sub_neg (cpow (τ n) j *ℂ F n q j))
+        ∙ ap (λ z. ofReal c *ℂ z) (distrib_add (cpow (conj (τ n)) j) (cpow (τ n) j *ℂ F n q j))
+        ∙ ap (λ z. ofReal c *ℂ (z +ℂ z))
+            (sym (c_mul_assoc (cpow (conj (τ n)) j) (cpow (τ n) j) (F n q j))
+              ∙ ap (λ z. z *ℂ F n q j) (conj_tau_pow_mul n j)
+              ∙ c_one_mul (F n q j))
+        ∙ c_double c (F n q j))
+  where
+    re_eq : (ar ai zr zi : ℝ) → (record { re = ar; im = ai } *ℂ (record { re = zr; im = zi } +ℂ record { re = zr; im = zi })).re ≡ ((record { re = ar; im = ai } *ℂ record { re = zr; im = zi }) +ℂ (record { re = ar; im = ai } *ℂ record { re = zr; im = zi })).re
+    re_eq = over (algebra ℝ) 4 _ λ ρ. simp reify (ring _ _ _ _ unfold alike in tt)
+    im_eq : (ar ai zr zi : ℝ) → (record { re = ar; im = ai } *ℂ (record { re = zr; im = zi } +ℂ record { re = zr; im = zi })).im ≡ ((record { re = ar; im = ai } *ℂ record { re = zr; im = zi }) +ℂ (record { re = ar; im = ai } *ℂ record { re = zr; im = zi })).im
+    im_eq = over (algebra ℝ) 4 _ λ ρ. simp reify (ring _ _ _ _ unfold alike in tt)
+    distrib_add : (a z : ℂ) → a *ℂ (z +ℂ z) ≡ (a *ℂ z) +ℂ (a *ℂ z)
+    distrib_add a z = ℂ_ext (re_eq a.re a.im z.re z.im) (im_eq a.re a.im z.re z.im)
+
+-- Averaged specialization (c = 1/2): exact (F n q, 0) and (0, F n q).
+pub butterfly_even_avg_left :
+    (n q j : ℕ) → (butterflyStage n ½ (F (suc n) (2 *ℕ q))).0 j ≡ F n q j
+butterfly_even_avg_left n q j =
+    butterfly_even_left n q ½ j ∙ ap (λ r. ofReal r *ℂ F n q j) (two_half 𝟘) ∙ c_one_mul (F n q j)
+  where
+    two_half : (x : ℝ) → whole {R = ℝ} 2 * ½ ≡ 𝟙
+    two_half = over (algebra ℝ) 1 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+
+pub butterfly_odd_avg_right :
+    (n q j : ℕ) → (butterflyStage n ½ (F (suc n) (2 *ℕ q +ℕ 1))).1 j ≡ F n q j
+butterfly_odd_avg_right n q j =
+    butterfly_odd_right n q ½ j ∙ ap (λ r. ofReal r *ℂ F n q j) (two_half 𝟘) ∙ c_one_mul (F n q j)
+  where
+    two_half : (x : ℝ) → whole {R = ℝ} 2 * ½ ≡ 𝟙
+    two_half = over (algebra ℝ) 1 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
+
+-- Quantum / unitary scalar: 1 / √2.
+abbrev pub isqrt2 : ℝ
+isqrt2 = inv_sqrt (2 // 1)
+
+-- Normalized basis vector Fhat n k j = (1/√2)^n * F n k j.
+unfoldable pub isqrt2Pow : ℕ → ℝ
+isqrt2Pow zero = 𝟙
+isqrt2Pow (suc n) = isqrt2 * isqrt2Pow n
+
+abbrev pub Fhat : ℕ → ℕ → ℕ → ℂ
+Fhat n k j = ofReal (isqrt2Pow n) *ℂ F n k j
