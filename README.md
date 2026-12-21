@@ -28,6 +28,7 @@ All modules live under `InductiveFourier/` and are re-exported by `InductiveFour
 | `Dsinc.lean` | Normalized discrete sinc (Dirichlet kernel) `dsinc`, inductive even/odd recurrences (`dsinc_succ_even`, `dsinc_succ_odd`), and the integer-bin Kronecker-delta theorem (`dsinc_nat_diag`, `dsinc_nat_off_diag`, `dsinc_nat_eq_ite`). |
 | `Orthogonality.lean` | Averaged discrete $L^2$ inner product `innerL2`, `F_eq_cis`, basis orthonormality `F_orthonormal_innerL2`, and the unnormalized Gram identity `sum_conj_F_mul_F`. |
 | `DFTBridge.lean` | Unnormalized DFT inner product `dftInner`, single-stage factorization `dftInner_butterflyStage`, and full $n$-stage identity `dftInner_eq_fft` connecting `dftInner m x` to `fft n c x` at slot `bitrev n m`. |
+| `LineFrame.lean` | Unwrapped real line frame (`SignDir`, `StageParity`, `LineFrame`, `stepPos`, `refineFrame`, `peelLineStep`) and decoupled real stage weights (`cosWeight`, `sinWeight`, `weight_sq_inv_dir`). |
 
 ## Conventions
 
@@ -75,6 +76,7 @@ All modules live under `InductiveFourier/` and are re-exported by `InductiveFour
 | `Dsinc.lean` | Normalized discrete sinc (Dirichlet kernel) `dsinc`, inductive even/odd recurrences (`dsinc_succ_even`, `dsinc_succ_odd`), and the integer-bin Kronecker-delta theorem (`dsinc_nat_diag`, `dsinc_nat_off_diag`, `dsinc_nat_eq_ite`). |
 | `Orthogonality.lean` | Averaged discrete $L^2$ inner product `innerL2`, `F_eq_cis`, basis orthonormality `F_orthonormal_innerL2`, and the unnormalized Gram identity `sum_conj_F_mul_F`. |
 | `DFTBridge.lean` | Unnormalized DFT inner product `dftInner`, single-stage factorization `dftInner_butterflyStage`, and full $n$-stage identity `dftInner_eq_fft` connecting `dftInner m x` to `fft n c x` at slot `bitrev n m`. |
+| `LineFrame.lean` | Unwrapped real line frame (`SignDir`, `StageParity`, `LineFrame`, `stepPos`, `refineFrame`, `peelLineStep`) and decoupled real stage weights (`cosWeight`, `sinWeight`, `weight_sq_inv_dir`). |
 
 ## Conventions
 

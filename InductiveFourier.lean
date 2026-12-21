@@ -11,3 +11,4 @@ import InductiveFourier.RealFreq
 import InductiveFourier.Dsinc
 import InductiveFourier.Orthogonality
 import InductiveFourier.DFTBridge
+import InductiveFourier.LineFrame
