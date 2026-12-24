@@ -160,6 +160,20 @@ def StageParity.bit : StageParity → Nat
   | .even => 0
   | .odd  => 1
 
+def StageParity.toBool : StageParity → Bool
+  | .even => false
+  | .odd  => true
+
+/-- Convert a stage-parity path (LSB-first) into its bit-reversed integer offset `k_b`. -/
+def parityOffset : List StageParity → Nat
+  | []      => 0
+  | p :: ps => p.bit + 2 * parityOffset ps
+
+/-- Extract the `m`-step LSB-first parity path of a natural number `k`. -/
+def parityPath : Nat → Nat → List StageParity
+  | 0,     _ => []
+  | m + 1, k => (if k % 2 = 0 then .even else .odd) :: parityPath m (k / 2)
+
 /-- Unwrapped line state at stage `n`. -/
 structure LineFrame (n : Nat) where
   pos    : ℝ
@@ -192,6 +206,81 @@ def cosWeight (v : ℝ) (stage : Nat) : ℝ :=
 /-- Real-valued sine stage weight decoupled from complex `cis` bookkeeping. -/
 def sinWeight (v : ℝ) (stage : Nat) : ℝ :=
   Real.sin (Real.pi * v / (2 ^ (stage + 1 : Nat)))
+
+/-! ### DIF Stage Turn Tracking -/
+
+/-- One DIF stage step:
+    - `b = false` (top / even branch): `u ↦ u / 2`
+    - `b = true`  (bottom / odd, twiddled branch): `u ↦ (u - 1) / 2` -/
+def difStep (u : ℝ) (b : Bool) : ℝ :=
+  if b then (u - 1) / 2 else u / 2
+
+/-- Apply `m` consecutive DIF stage choices to initial turn count `v`. -/
+def difTurns (v : ℝ) : List Bool → ℝ
+  | []      => v
+  | b :: bs => difTurns (difStep v b) bs
+
+/-- One DIF stage step on the unwrapped line using `StageParity`. -/
+def stepPosParity (u : ℝ) (p : StageParity) : ℝ :=
+  stepPos u p.bit
+
+/-- Apply `m` consecutive `StageParity` DIF stage choices to initial turn count `v`. -/
+def difTurnsParity (v : ℝ) : List StageParity → ℝ
+  | []      => v
+  | p :: ps => difTurnsParity (stepPosParity v p) ps
+
+/-- Path-tracked unwrapped line state after `m` DIF stages:
+    - `pos`: current turn value on the line `(v - k_b) / 2^m`
+    - `dir`: traversal sign along the line
+    - `path`: accumulated `StageParity` choices (LSB-first) -/
+structure PathFrame (m : Nat) where
+  pos  : ℝ
+  dir  : SignDir := .pos
+  path : List StageParity
+  hlen : path.length = m
+
+/-- Initial `PathFrame` at stage `0` for a signal with `v` turns. -/
+def initFrame (v : ℝ) (d : SignDir := .pos) : PathFrame 0 where
+  pos  := v
+  dir  := d
+  path := []
+  hlen := rfl
+
+/-- Single DIF peeling step advancing a `PathFrame` from stage `m` to stage `m + 1`. -/
+def peelFrame {m : Nat} (f : PathFrame m) (p : StageParity) : PathFrame (m + 1) where
+  pos  := stepPosParity f.pos p
+  dir  := f.dir
+  path := f.path ++ [p]
+  hlen := by simp [f.hlen]
+
+/-- Local amplitude weight at a single DIF stage given the entering turn value `u`:
+    - `.even` (sum / top branch):    `cos(π * u / 2)`
+    - `.odd`  (difference / bottom): `sin(π * u / 2)` -/
+def stageWeight (u : ℝ) : StageParity → ℝ
+  | .even => Real.cos (Real.pi * u / 2)
+  | .odd  => Real.sin (Real.pi * u / 2)
+
+/-- Recursive product of `stageWeight` factors along an LSB-first parity path `ps`,
+    starting from turn value `v`. -/
+def weightProd (v : ℝ) : List StageParity → ℝ
+  | []      => 1
+  | p :: ps => stageWeight v p * weightProd (stepPosParity v p) ps
+
+/-- `PathFrame` with accumulated real `cos`/`sin` amplitude envelope. -/
+structure WeightedPathFrame (m : Nat) extends PathFrame m where
+  amp : ℝ := 1
+
+/-- Initialize a `WeightedPathFrame` at stage `0` with unit amplitude `1`. -/
+def initWeightedFrame (v : ℝ) (d : SignDir := .pos) : WeightedPathFrame 0 where
+  toPathFrame := initFrame v d
+  amp         := 1
+
+/-- Advance a `WeightedPathFrame` by one DIF peeling step `p`, updating both
+    `pos` via `stepPosParity` and `amp` via `stageWeight`. -/
+def peelWeightedFrame {m : Nat}
+    (wf : WeightedPathFrame m) (p : StageParity) : WeightedPathFrame (m + 1) where
+  toPathFrame := peelFrame wf.toPathFrame p
+  amp         := wf.amp * stageWeight wf.pos p
 
 end
 

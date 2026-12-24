@@ -125,6 +125,42 @@ theorem butterfly_real_stage (n : Nat) (κ : Real) (c : Real) :
   · exact butterfly_real_left n κ c j
   · exact butterfly_real_right n κ c j
 
+/-- Restates `butterfly_real_stage` directly in terms of `FReal`, `stageWeight`,
+    and `stepPosParity`: a signal with `v` turns splits into two signals with
+    `v / 2` and `(v - 1) / 2` turns, scaled by `2 * c * stageWeight v .even` (with
+    phase `cis (πv / 2)`) and `-i * 2 * c * stageWeight v .odd` (with phase `cis (πv / 2)`). -/
+theorem butterfly_real_stage_FReal (n : Nat) (v c : Real) :
+    butterflyStage n c (FReal (n + 1) v) =
+      (fun j =>
+        ((2 * c * stageWeight v .even : Real) : Complex) *
+          cis (Real.pi * v / 2) *
+          FReal n (stepPosParity v .even) j,
+       fun j =>
+        (-Complex.I) * ((2 * c * stageWeight v .odd : Real) : Complex) *
+          cis (Real.pi * v / 2) *
+          FReal n (stepPosParity v .odd) j) := by
+  rw [butterfly_real_stage]
+  refine Prod.ext (funext fun j => ?_) (funext fun j => ?_)
+  · simp [FReal, stageWeight, stepPosParity, stepPos, StageParity.bit]
+  · simp [FReal, stageWeight, stepPosParity, stepPos, StageParity.bit]
+
+/-- Averaged (`c = 1/2`) specialization: `butterflyStage n (1/2) (FReal (n + 1) v)` splits
+    a `v`-turn signal into `FReal n (v / 2)` scaled by `stageWeight v .even * cis (πv / 2)`
+    and `FReal n ((v - 1) / 2)` scaled by `(-I) * stageWeight v .odd * cis (πv / 2)`. -/
+theorem butterfly_real_stage_avg (n : Nat) (v : Real) :
+    butterflyStage n (1 / 2) (FReal (n + 1) v) =
+      (fun j =>
+        ((stageWeight v .even : Real) : Complex) *
+          cis (Real.pi * v / 2) *
+          FReal n (stepPosParity v .even) j,
+       fun j =>
+        (-Complex.I) * ((stageWeight v .odd : Real) : Complex) *
+          cis (Real.pi * v / 2) *
+          FReal n (stepPosParity v .odd) j) := by
+  rw [butterfly_real_stage_FReal]
+  refine Prod.ext (funext fun j => ?_) (funext fun j => ?_) <;>
+    · push_cast; ring
+
 end
 
 end InductiveFourier

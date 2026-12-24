@@ -31,6 +31,10 @@ namespace InductiveFourier.Tests
 #guard rebuildFromChoices (peelChoices 4 13) == 13
 #guard (List.range 32).all fun k => rebuildFromChoices (peelChoices 4 k) == k % 16
 
+-- `branchOffset` (LSB-first Bool list)
+#guard branchOffset [] == 0
+#guard branchOffset [true, false, true, true] == 13
+
 -- `halves` / `concat` round trip on a concrete length-8 signal
 private def sampleSig : Fin 8 → Nat := fun i => i.val * 10 + 1
 #guard (List.finRange 4).all fun j => (halves (n := 2) sampleSig).1 j == sampleSig ⟨j.val, by omega⟩

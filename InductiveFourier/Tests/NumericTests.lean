@@ -85,12 +85,30 @@ def testDFTBridge : IO Unit := do
       false
   check "dftInnerF m x = c⁻ⁿ * fftF n c x (bitrev n m) for all m < 16" ok
 
+/-- Test 6: Single butterfly stage maps `FRealF (n + 1) v` to scaled `FRealF n (v / 2)`
+    and `FRealF n ((v - 1) / 2)` with `cos(πv/2)` and `-i sin(πv/2)` envelopes. -/
+def testButterflyRealStage : IO Unit := do
+  let n := 3
+  let cases : List (Float × Float) := [(13.3, 0.5), (5.37, 0.5), (13.3, isqrt2)]
+  let ok := cases.all fun (v, c) =>
+    let (outL, outR) := butterflyStageF n c (FRealF (n + 1) v)
+    let phase := cisF (pi * v / 2.0)
+    let coeffL := C64.scale (2.0 * c * Float.cos (pi * v / 2.0)) phase
+    let coeffR := C64.neg C64.I * C64.scale (2.0 * c * Float.sin (pi * v / 2.0)) phase
+    let fEven := FRealF n (v / 2.0)
+    let fOdd  := FRealF n ((v - 1.0) / 2.0)
+    (List.finRange 8).all fun j =>
+      approxC64 (outL j) (coeffL * fEven j) &&
+      approxC64 (outR j) (coeffR * fOdd j)
+  check "butterflyStageF maps FRealF (n+1) v to scaled FRealF n (v/2) and FRealF n ((v-1)/2)" ok
+
 def runAllTests : IO Unit := do
   testFFTConcentratesAtBitrev
   testIFFTRoundtrip
   testQFFTUnitarity
   testDsincAndProduct
   testDFTBridge
+  testButterflyRealStage
   IO.println "All domain unit tests passed."
 
 end InductiveFourier.Tests

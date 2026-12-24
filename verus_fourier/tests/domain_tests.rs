@@ -103,3 +103,23 @@ fn test_dft_inner_bridge() {
         assert!(lhs.dist(rhs) < EPS);
     }
 }
+
+#[test]
+fn test_butterfly_real_stage_splits_frequency_and_scales_amplitude() {
+    use std::f64::consts::{FRAC_1_SQRT_2, PI};
+    let n = 3; // length 16 -> two length-8 signals
+    for &(v, c) in &[(13.3_f64, 0.5_f64), (5.37, 0.5), (13.3, FRAC_1_SQRT_2)] {
+        let (out_l, out_r) = butterfly_stage(n, c, &basis_f_real(n + 1, v));
+        let phase = cis(PI * v / 2.0);
+        let coeff_l = phase.scale(2.0 * c * (PI * v / 2.0).cos());
+        let coeff_r = (-C64::I) * phase.scale(2.0 * c * (PI * v / 2.0).sin());
+        let f_even = basis_f_real(n, v / 2.0);
+        let f_odd = basis_f_real(n, (v - 1.0) / 2.0);
+        for j in 0..8 {
+            assert!(out_l[j].dist(coeff_l * f_even[j]) < EPS);
+            assert!(out_r[j].dist(coeff_r * f_odd[j]) < EPS);
+        }
+        // Energy conservation of the two branch amplitude scalars: |coeff_l|^2 + |coeff_r|^2 = (2c)^2
+        assert!(((coeff_l.norm_sq() + coeff_r.norm_sq()) - (2.0 * c).powi(2)).abs() < EPS);
+    }
+}

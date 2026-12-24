@@ -56,4 +56,10 @@ def rebuildFromChoices : List HalfChoice → Nat
   | [] => 0
   | c :: cs => (remainderOfHalfChoice c).val + 2 * rebuildFromChoices cs
 
+/-- Bit-reversed integer offset `k_b` accumulated over `m` DIF stage choices
+    (LSB-first: the first element of the list is the `2^0` bit). -/
+def branchOffset : List Bool → Nat
+  | []      => 0
+  | b :: bs => (if b then 1 else 0) + 2 * branchOffset bs
+
 end InductiveFourier

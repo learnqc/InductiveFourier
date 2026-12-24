@@ -19,3 +19,4 @@ import InductiveFourier.Proofs.FFT
 import InductiveFourier.Proofs.RealFreq
 import InductiveFourier.Proofs.Dsinc
 import InductiveFourier.Proofs.Orthogonality
+import InductiveFourier.Proofs.DifTurns
