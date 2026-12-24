@@ -282,6 +282,30 @@ def peelWeightedFrame {m : Nat}
   toPathFrame := peelFrame wf.toPathFrame p
   amp         := wf.amp * stageWeight wf.pos p
 
+/-! ### General Even-Length (`N = 2 * half`) Unitary DIF Butterfly -/
+
+/-- Sample `k` of a `v`-turn signal over `N` steps: `cis (2 * π * v * k / N)`. -/
+def signalSample (N : ℕ) (v : ℝ) (k : ℕ) : ℂ :=
+  cis (2 * Real.pi * v * (k : ℝ) / (N : ℝ))
+
+/-- Unitary (`1 / √2`) DIF sum butterfly on `(x[k], x[k + N/2])`. -/
+def difButterflyEven (xk xkHalf : ℂ) : ℂ :=
+  (xk + xkHalf) / Real.sqrt 2
+
+/-- Unitary (`1 / √2`) DIF difference butterfly with twiddle `cis (-2π k / N)`. -/
+def difButterflyOdd (N : ℕ) (k : ℕ) (xk xkHalf : ℂ) : ℂ :=
+  ((xk - xkHalf) * cis (-2 * Real.pi * (k : ℝ) / (N : ℝ))) / Real.sqrt 2
+
+/-- Scaled `(v / 2)` even sub-window branch over `N / 2` steps. -/
+def scaledEvenBranch (N : ℕ) (v : ℝ) (k : ℕ) : ℂ :=
+  (Real.sqrt 2 : ℂ) * (Real.cos (Real.pi * v / 2) : ℂ) * cis (Real.pi * v / 2) *
+    signalSample (N / 2) (v / 2) k
+
+/-- Scaled `((v - 1) / 2)` odd sub-window branch over `N / 2` steps. -/
+def scaledOddBranch (N : ℕ) (v : ℝ) (k : ℕ) : ℂ :=
+  (Real.sqrt 2 : ℂ) * (Real.sin (Real.pi * v / 2) : ℂ) * (-Complex.I) * cis (Real.pi * v / 2) *
+    signalSample (N / 2) ((v - 1) / 2) k
+
 end
 
 end InductiveFourier

@@ -161,6 +161,166 @@ theorem butterfly_real_stage_avg (n : Nat) (v : Real) :
   refine Prod.ext (funext fun j => ?_) (funext fun j => ?_) <;>
     · push_cast; ring
 
+/-! ### General Even-Length (`N = 2 * half`) Unitary DIF Butterfly Proofs -/
+
+/-- Euler identity: `1 + cis (2θ) = 2 * cos θ * cis θ`. -/
+lemma one_add_cis_two_mul (θ : ℝ) :
+    (1 : ℂ) + cis (2 * θ) = (2 : ℂ) * (Real.cos θ : ℂ) * cis θ := by
+  have h1 : Real.pi * (2 * θ / Real.pi) = 2 * θ := mul_div_cancel₀ _ Real.pi_ne_zero
+  have h2 : 2 * θ / 2 = θ := by ring
+  have h := one_add_cis_pi_mul (2 * θ / Real.pi)
+  rw [h1, h2] at h
+  rw [h]
+  push_cast
+  ring
+
+/-- Euler identity: `1 - cis (2θ) = (-I) * 2 * sin θ * cis θ`. -/
+lemma one_sub_cis_two_mul (θ : ℝ) :
+    (1 : ℂ) - cis (2 * θ) = (-Complex.I) * (2 : ℂ) * (Real.sin θ : ℂ) * cis θ := by
+  have h1 : Real.pi * (2 * θ / Real.pi) = 2 * θ := mul_div_cancel₀ _ Real.pi_ne_zero
+  have h2 : 2 * θ / 2 = θ := by ring
+  have h := one_sub_cis_pi_mul (2 * θ / Real.pi)
+  rw [h1, h2] at h
+  rw [h]
+  push_cast
+  ring
+
+/-- **Main Theorem (Even branch):** For `N = 2 * half` with `half ≠ 0`, the sum
+    butterfly on `signalSample N v` equals the scaled `v / 2` branch. -/
+theorem difButterflyEven_eq_scaledEvenBranch
+    (half k : ℕ) (v : ℝ) (hhalf : (half : ℝ) ≠ 0) :
+    difButterflyEven
+      (signalSample (2 * half) v k)
+      (signalSample (2 * half) v (k + half))
+      = scaledEvenBranch (2 * half) v k := by
+  have hdiv : (2 * half) / 2 = half := by omega
+  have hsqrt : (Real.sqrt 2 : ℂ) ≠ 0 := by
+    exact_mod_cast (Real.sqrt_ne_zero'.mpr (by norm_num))
+  have hshift :
+      signalSample (2 * half) v (k + half) =
+        cis (Real.pi * v) * signalSample (2 * half) v k := by
+    simp only [signalSample, Nat.cast_add, Nat.cast_mul, ← cis_add]
+    congr 1
+    push_cast
+    field_simp [hhalf]
+    ring
+  have hrate :
+      signalSample (2 * half) v k = signalSample half (v / 2) k := by
+    simp only [signalSample, Nat.cast_mul]
+    congr 1
+    push_cast
+    field_simp [hhalf]
+  rw [difButterflyEven, scaledEvenBranch, hdiv, hshift, hrate]
+  have hEuler :
+      (1 : ℂ) + cis (Real.pi * v) =
+        (2 : ℂ) * (Real.cos (Real.pi * v / 2) : ℂ) * cis (Real.pi * v / 2) := by
+    have h2 : 2 * (Real.pi * v / 2) = Real.pi * v := by ring
+    simpa [h2] using one_add_cis_two_mul (Real.pi * v / 2)
+  have hsq : (Real.sqrt 2 : ℂ) * (Real.sqrt 2 : ℂ) = (2 : ℂ) := by
+    exact_mod_cast (Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2))
+  calc
+    (signalSample half (v / 2) k +
+        cis (Real.pi * v) * signalSample half (v / 2) k) / (Real.sqrt 2 : ℂ)
+        = (((1 : ℂ) + cis (Real.pi * v)) * signalSample half (v / 2) k) / (Real.sqrt 2 : ℂ) := by
+          ring
+    _ = (((2 : ℂ) * (Real.cos (Real.pi * v / 2) : ℂ) * cis (Real.pi * v / 2)) *
+          signalSample half (v / 2) k) / (Real.sqrt 2 : ℂ) := by
+          rw [hEuler]
+    _ = (Real.sqrt 2 : ℂ) * (Real.cos (Real.pi * v / 2) : ℂ) * cis (Real.pi * v / 2) *
+          signalSample half (v / 2) k := by
+          rw [← hsq]
+          field_simp [hsqrt]
+
+/-- **Main Theorem (Odd branch):** With the twiddle `cis (-2π k / N)`, the difference
+    butterfly equals the scaled `(v - 1) / 2` branch. -/
+theorem difButterflyOdd_eq_scaledOddBranch
+    (half k : ℕ) (v : ℝ) (hhalf : (half : ℝ) ≠ 0) :
+    difButterflyOdd (2 * half) k
+      (signalSample (2 * half) v k)
+      (signalSample (2 * half) v (k + half))
+      = scaledOddBranch (2 * half) v k := by
+  have hdiv : (2 * half) / 2 = half := by omega
+  have hsqrt : (Real.sqrt 2 : ℂ) ≠ 0 := by
+    exact_mod_cast (Real.sqrt_ne_zero'.mpr (by norm_num))
+  have hshift :
+      signalSample (2 * half) v (k + half) =
+        cis (Real.pi * v) * signalSample (2 * half) v k := by
+    simp only [signalSample, Nat.cast_add, Nat.cast_mul, ← cis_add]
+    congr 1
+    push_cast
+    field_simp [hhalf]
+    ring
+  have htwid :
+      signalSample (2 * half) v k * cis (-2 * Real.pi * (k : ℝ) / ((2 * half : ℕ) : ℝ)) =
+        signalSample half ((v - 1) / 2) k := by
+    simp only [signalSample, Nat.cast_mul, ← cis_add]
+    congr 1
+    push_cast
+    field_simp [hhalf]
+    ring
+  have hEuler :
+      (1 : ℂ) - cis (Real.pi * v) =
+        (-Complex.I) * (2 : ℂ) * (Real.sin (Real.pi * v / 2) : ℂ) * cis (Real.pi * v / 2) := by
+    have h2 : 2 * (Real.pi * v / 2) = Real.pi * v := by ring
+    simpa [h2] using one_sub_cis_two_mul (Real.pi * v / 2)
+  have hsq : (Real.sqrt 2 : ℂ) * (Real.sqrt 2 : ℂ) = (2 : ℂ) := by
+    exact_mod_cast (Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2))
+  rw [difButterflyOdd, scaledOddBranch, hdiv, hshift]
+  calc
+    ((signalSample (2 * half) v k - cis (Real.pi * v) * signalSample (2 * half) v k) *
+        cis (-2 * Real.pi * (k : ℝ) / ((2 * half : ℕ) : ℝ))) / (Real.sqrt 2 : ℂ)
+        = (((1 : ℂ) - cis (Real.pi * v)) *
+            (signalSample (2 * half) v k *
+              cis (-2 * Real.pi * (k : ℝ) / ((2 * half : ℕ) : ℝ)))) / (Real.sqrt 2 : ℂ) := by
+          ring
+    _ = (((-Complex.I) * (2 : ℂ) * (Real.sin (Real.pi * v / 2) : ℂ) * cis (Real.pi * v / 2)) *
+          signalSample half ((v - 1) / 2) k) / (Real.sqrt 2 : ℂ) := by
+          rw [hEuler, htwid]
+    _ = (Real.sqrt 2 : ℂ) * (Real.sin (Real.pi * v / 2) : ℂ) * (-Complex.I) *
+          cis (Real.pi * v / 2) * signalSample half ((v - 1) / 2) k := by
+          rw [← hsq]
+          field_simp [hsqrt]
+
+/-- `difButterflyEven` is `ℂ`-linear in its pair of input samples. -/
+theorem difButterflyEven_linear (a₁ a₂ x₁ y₁ x₂ y₂ : ℂ) :
+    difButterflyEven (a₁ * x₁ + a₂ * x₂) (a₁ * y₁ + a₂ * y₂) =
+      a₁ * difButterflyEven x₁ y₁ + a₂ * difButterflyEven x₂ y₂ := by
+  simp only [difButterflyEven]
+  ring
+
+/-- `difButterflyOdd` is `ℂ`-linear in its pair of input samples. -/
+theorem difButterflyOdd_linear (N k : ℕ) (a₁ a₂ x₁ y₁ x₂ y₂ : ℂ) :
+    difButterflyOdd N k (a₁ * x₁ + a₂ * x₂) (a₁ * y₁ + a₂ * y₂) =
+      a₁ * difButterflyOdd N k x₁ y₁ + a₂ * difButterflyOdd N k x₂ y₂ := by
+  simp only [difButterflyOdd]
+  ring
+
+/-- **Two-tone superposition theorem (even branch):** Applying `difButterflyEven` to
+    `a₁ * x_{v₁} + a₂ * x_{v₂}` yields the exact same linear combination of the
+    scaled `v₁/2` and `v₂/2` branches—with no cross-terms between `v₁` and `v₂`. -/
+theorem difButterflyEven_superposition
+    (half k : ℕ) (a₁ a₂ : ℂ) (v₁ v₂ : ℝ) (hhalf : (half : ℝ) ≠ 0) :
+    difButterflyEven
+      (a₁ * signalSample (2 * half) v₁ k + a₂ * signalSample (2 * half) v₂ k)
+      (a₁ * signalSample (2 * half) v₁ (k + half) + a₂ * signalSample (2 * half) v₂ (k + half))
+      = a₁ * scaledEvenBranch (2 * half) v₁ k + a₂ * scaledEvenBranch (2 * half) v₂ k := by
+  rw [difButterflyEven_linear]
+  rw [difButterflyEven_eq_scaledEvenBranch half k v₁ hhalf]
+  rw [difButterflyEven_eq_scaledEvenBranch half k v₂ hhalf]
+
+/-- **Two-tone superposition theorem (odd branch):** Applying `difButterflyOdd` to
+    `a₁ * x_{v₁} + a₂ * x_{v₂}` yields the exact same linear combination of the
+    scaled `(v₁ - 1)/2` and `(v₂ - 1)/2` branches—with no cross-terms. -/
+theorem difButterflyOdd_superposition
+    (half k : ℕ) (a₁ a₂ : ℂ) (v₁ v₂ : ℝ) (hhalf : (half : ℝ) ≠ 0) :
+    difButterflyOdd (2 * half) k
+      (a₁ * signalSample (2 * half) v₁ k + a₂ * signalSample (2 * half) v₂ k)
+      (a₁ * signalSample (2 * half) v₁ (k + half) + a₂ * signalSample (2 * half) v₂ (k + half))
+      = a₁ * scaledOddBranch (2 * half) v₁ k + a₂ * scaledOddBranch (2 * half) v₂ k := by
+  rw [difButterflyOdd_linear]
+  rw [difButterflyOdd_eq_scaledOddBranch half k v₁ hhalf]
+  rw [difButterflyOdd_eq_scaledOddBranch half k v₂ hhalf]
+
 end
 
 end InductiveFourier
