@@ -335,4 +335,38 @@ theorem sum_sq_weightProd_parityPath (m : Nat) (v : ℝ) :
     rw [← Finset.mul_sum, ← Finset.mul_sum, ih (stepPosParity v .even), ih (stepPosParity v .odd)]
     simpa [mul_one] using stageWeight_sq_sum v
 
+/-! ### Closed-Form Accumulated Phase (`difPhase`) -/
+
+/-- Verify that `stepPhase` matches the exact `phase` field of `difStage`. -/
+theorem difStage_phase_eq_stepPhase (g : GeomSignal) :
+    (difStage g).1.phase = stepPhase g.s g.phase g.v .even ∧
+    (difStage g).2.phase = stepPhase g.s g.phase g.v .odd := by
+  constructor <;> simp [difStage, stepPhase, StageParity.bit] <;> ring
+
+/-- **Main Theorem (Closed-form `phase_m`):**
+    After applying `m = ps.length` DIF stages along any LSB-first parity path `ps`,
+    the accumulated global phase equals:
+    `phase + s * π * (v - difTurnsParity v ps - bitSum ps)`
+    where `difTurnsParity v ps = (v - parityOffset ps) / 2^m`. -/
+theorem difPhase_eq_closed_form (s phase v : ℝ) (ps : List StageParity) :
+    difPhase s phase v ps =
+      phase + s * Real.pi * (v - difTurnsParity v ps - (bitSum ps : ℝ)) := by
+  induction ps generalizing phase v with
+  | nil =>
+    simp [difPhase, difTurnsParity, bitSum]
+  | cons p ps ih =>
+    simp only [difPhase, difTurnsParity, bitSum]
+    rw [ih (stepPhase s phase v p) (stepPosParity v p)]
+    simp only [stepPhase, stepPosParity, stepPos]
+    push_cast
+    ring
+
+/-- **Expanded Corollary (Explicit `k_b` and `2^m`):**
+    Rewrites `difTurnsParity v ps` into `(v - parityOffset ps) / 2^ps.length`. -/
+theorem difPhase_eq_offset_form (s phase v : ℝ) (ps : List StageParity) :
+    difPhase s phase v ps =
+      phase + s * Real.pi *
+        (v - (v - (parityOffset ps : ℝ)) / (2 : ℝ) ^ ps.length - (bitSum ps : ℝ)) := by
+  rw [difPhase_eq_closed_form, difTurnsParity_eq]
+
 end InductiveFourier

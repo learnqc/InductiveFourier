@@ -306,6 +306,59 @@ def scaledOddBranch (N : ℕ) (v : ℝ) (k : ℕ) : ℂ :=
   (Real.sqrt 2 : ℂ) * (Real.sin (Real.pi * v / 2) : ℂ) * (-Complex.I) * cis (Real.pi * v / 2) *
     signalSample (N / 2) ((v - 1) / 2) k
 
+/-! ### Parameter-Level Geometric Phasor (`GeomSignal`) -/
+
+/-- Parameter-level geometric phasor `geom(N, v, s, mag, phase)`:
+    - `N`: window length (number of steps)
+    - `v`: frequency in full turns across the `N`-step window
+    - `s`: orientation/step sign (`+1` or `-1`, matching `SignDir`)
+    - `mag`: real amplitude/envelope factor
+    - `phase`: accumulated global phase offset (in radians) -/
+structure GeomSignal where
+  N     : ℕ
+  v     : ℝ
+  s     : ℝ
+  mag   : ℝ
+  phase : ℝ := 0
+
+/-- Evaluate `GeomSignal` at sample index `k`. -/
+def GeomSignal.sample (g : GeomSignal) (k : ℕ) : ℂ :=
+  (g.mag : ℂ) * cis (g.phase + g.s * (2 * Real.pi * g.v * (k : ℝ) / (g.N : ℝ)))
+
+/-- One DIF butterfly stage on a `GeomSignal`, returning `(evenBranch, oddBranch)`
+    with real magnitudes (`√2 * cos` / `√2 * sin`) and explicit global phases. -/
+def difStage (g : GeomSignal) : GeomSignal × GeomSignal :=
+  let halfAngle : ℝ := Real.pi * g.v / 2
+  let evenSig : GeomSignal :=
+    { N     := g.N / 2
+      v     := g.v / 2
+      s     := g.s
+      mag   := g.mag * Real.sqrt 2 * Real.cos halfAngle
+      phase := g.phase + g.s * halfAngle }
+  let oddSig : GeomSignal :=
+    { N     := g.N / 2
+      v     := (g.v - 1) / 2
+      s     := g.s
+      mag   := g.mag * Real.sqrt 2 * Real.sin halfAngle
+      phase := g.phase - g.s * (Real.pi / 2) + g.s * halfAngle }
+  (evenSig, oddSig)
+
+/-- Sum of the branch bits (`popcount`) along an LSB-first parity path. -/
+def bitSum : List StageParity → Nat
+  | []      => 0
+  | p :: ps => p.bit + bitSum ps
+
+/-- Single-stage phase update extracted directly from `difStage`:
+    - `.even` (`bit = 0`): `phase + s * (π * v / 2)`
+    - `.odd`  (`bit = 1`): `phase - s * (π / 2) + s * (π * v / 2)` -/
+def stepPhase (s phase v : ℝ) (p : StageParity) : ℝ :=
+  phase + s * (Real.pi / 2) * (v - (p.bit : ℝ))
+
+/-- Apply `m` consecutive DIF stage phase updates along an LSB-first path `ps`. -/
+def difPhase (s phase v : ℝ) : List StageParity → ℝ
+  | []      => phase
+  | p :: ps => difPhase s (stepPhase s phase v p) (stepPosParity v p) ps
+
 end
 
 end InductiveFourier

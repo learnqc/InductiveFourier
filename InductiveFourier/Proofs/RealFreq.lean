@@ -321,6 +321,38 @@ theorem difButterflyOdd_superposition
   rw [difButterflyOdd_eq_scaledOddBranch half k v₁ hhalf]
   rw [difButterflyOdd_eq_scaledOddBranch half k v₂ hhalf]
 
+/-! ### `GeomSignal` Structural Invariants -/
+
+theorem difStage_lengths (g : GeomSignal) :
+    (difStage g).1.N = g.N / 2 ∧ (difStage g).2.N = g.N / 2 :=
+  ⟨rfl, rfl⟩
+
+theorem difStage_turns (g : GeomSignal) :
+    (difStage g).1.v = g.v / 2 ∧ (difStage g).2.v = (g.v - 1) / 2 :=
+  ⟨rfl, rfl⟩
+
+theorem difStage_dirs (g : GeomSignal) :
+    (difStage g).1.s = g.s ∧ (difStage g).2.s = g.s :=
+  ⟨rfl, rfl⟩
+
+/-- Energy-squared sum across the two DIF branches (before `N -> N/2` grid scaling). -/
+theorem difStage_mag_sq_sum (g : GeomSignal) :
+    (difStage g).1.mag ^ 2 + (difStage g).2.mag ^ 2 =
+      2 * g.mag ^ 2 := by
+  have hsq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have htrig :
+      Real.cos (Real.pi * g.v / 2) ^ 2 + Real.sin (Real.pi * g.v / 2) ^ 2 = 1 :=
+    Real.cos_sq_add_sin_sq (Real.pi * g.v / 2)
+  simp only [difStage, mul_pow]
+  rw [hsq]
+  calc
+    g.mag ^ 2 * 2 * Real.cos (Real.pi * g.v / 2) ^ 2 +
+        g.mag ^ 2 * 2 * Real.sin (Real.pi * g.v / 2) ^ 2
+        = 2 * g.mag ^ 2 *
+            (Real.cos (Real.pi * g.v / 2) ^ 2 + Real.sin (Real.pi * g.v / 2) ^ 2) := by
+          ring
+    _ = 2 * g.mag ^ 2 := by rw [htrig, mul_one]
+
 end
 
 end InductiveFourier
