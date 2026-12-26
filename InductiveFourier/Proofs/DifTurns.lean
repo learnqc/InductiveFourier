@@ -369,4 +369,18 @@ theorem difPhase_eq_offset_form (s phase v : ℝ) (ps : List StageParity) :
         (v - (v - (parityOffset ps : ℝ)) / (2 : ℝ) ^ ps.length - (bitSum ps : ℝ)) := by
   rw [difPhase_eq_closed_form, difTurnsParity_eq]
 
+/-! ### `LatticeSignal` Properties -/
+
+namespace LatticeSignal
+
+/-- `shiftPos` adds `Δ` to every coordinate. -/
+theorem shiftPos_pos (s : LatticeSignal) (Δ : ℝ) (k : ℕ) :
+    (s.shiftPos Δ).pos k = s.pos k + Δ := rfl
+
+/-- `shiftPos` preserves every weight. -/
+theorem shiftPos_weight (s : LatticeSignal) (Δ : ℝ) (k : ℕ) :
+    (s.shiftPos Δ).weight k = s.weight k := rfl
+
+end LatticeSignal
+
 end InductiveFourier

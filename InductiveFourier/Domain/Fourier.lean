@@ -343,6 +343,26 @@ def difStage (g : GeomSignal) : GeomSignal × GeomSignal :=
       phase := g.phase - g.s * (Real.pi / 2) + g.s * halfAngle }
   (evenSig, oddSig)
 
+/-- Select a single DIF branch from `difStage`. -/
+def difGeomStep (p : StageParity) (g : GeomSignal) : GeomSignal :=
+  match p with
+  | .even => (difStage g).1
+  | .odd  => (difStage g).2
+
+/-- Fold `difGeomStep` across a list of stage parities (first element is stage 0). -/
+def difCascade : List StageParity → GeomSignal → GeomSignal
+  | [],      g => g
+  | p :: ps, g => difCascade ps (difGeomStep p g)
+
+/-- All parity paths of length `m`, ordered from the all-even path to the all-odd path. -/
+def parityPaths : ℕ → List (List StageParity)
+  | 0     => [[]]
+  | m + 1 => (parityPaths m).flatMap fun p => [p ++ [.even], p ++ [.odd]]
+
+/-- Sum of squared magnitudes across a list of parity paths. -/
+def cascadeMagSqSum (paths : List (List StageParity)) (g : GeomSignal) : ℝ :=
+  (paths.map fun path => (difCascade path g).mag ^ 2).sum
+
 /-- Sum of the branch bits (`popcount`) along an LSB-first parity path. -/
 def bitSum : List StageParity → Nat
   | []      => 0
@@ -358,6 +378,63 @@ def stepPhase (s phase v : ℝ) (p : StageParity) : ℝ :=
 def difPhase (s phase v : ℝ) : List StageParity → ℝ
   | []      => phase
   | p :: ps => difPhase s (stepPhase s phase v p) (stepPosParity v p) ps
+
+/-! ### Line-Lattice Signal (`LatticeSignal`) -/
+
+/-- A discrete line-lattice signal of length `N`, represented as a function
+    mapping each sample index `k` to `(pos, weight)` on the real line. -/
+structure LatticeSignal where
+  N       : ℕ
+  samples : ℕ → ℝ × ℝ
+
+namespace LatticeSignal
+
+/-- Position `t_k` at index `k`. -/
+def pos (s : LatticeSignal) (k : ℕ) : ℝ :=
+  (s.samples k).1
+
+/-- Weight `w_k` (amplitude/envelope) at index `k`. -/
+def weight (s : LatticeSignal) (k : ℕ) : ℝ :=
+  (s.samples k).2
+
+/-- Shift all lattice positions rigidly by `Δ` (origin/phase translation on the line). -/
+def shiftPos (s : LatticeSignal) (Δ : ℝ) : LatticeSignal where
+  N       := s.N
+  samples := fun k => (s.pos k + Δ, s.weight k)
+
+/-- Rescale all lattice positions by `α` (zooming the ruler without changing weights). -/
+def scalePos (s : LatticeSignal) (α : ℝ) : LatticeSignal where
+  N       := s.N
+  samples := fun k => (α * s.pos k, s.weight k)
+
+/-- Scale all weights by `c` (envelope/leakage factor). -/
+def scaleWeight (s : LatticeSignal) (c : ℝ) : LatticeSignal where
+  N       := s.N
+  samples := fun k => (s.pos k, c * s.weight k)
+
+/-- Project a `GeomSignal` onto the real line lattice `t_k = phase + s * (2π v k / N)`
+    with real magnitude `mag` as the weight. -/
+def fromGeom (g : GeomSignal) : LatticeSignal where
+  N       := g.N
+  samples := fun k =>
+    (g.phase + g.s * (2 * Real.pi * g.v * (k : ℝ) / (g.N : ℝ)), g.mag)
+
+/-- One DIF-style lattice step: halve the window length, peel `v` to `v / 2` or
+    `(v - 1) / 2` on the positions (via `stepPosParity`), and apply the `cos`/`sin`
+    envelope weight from `stageWeight`. -/
+def difLatticeStage (v : ℝ) (s : LatticeSignal) :
+    LatticeSignal × LatticeSignal :=
+  let evenSig : LatticeSignal :=
+    { N       := s.N / 2
+      samples := fun k =>
+        (stepPosParity (s.pos k) .even, s.weight k * stageWeight v .even) }
+  let oddSig : LatticeSignal :=
+    { N       := s.N / 2
+      samples := fun k =>
+        (stepPosParity (s.pos k) .odd, s.weight k * stageWeight v .odd) }
+  (evenSig, oddSig)
+
+end LatticeSignal
 
 end
 

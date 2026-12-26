@@ -353,6 +353,194 @@ theorem difStage_mag_sq_sum (g : GeomSignal) :
           ring
     _ = 2 * g.mag ^ 2 := by rw [htrig, mul_one]
 
+/-- Half-angle sum identity: `1 + cis θ = (2 * cos (θ / 2)) * cis (θ / 2)`. -/
+lemma one_add_cis (θ : ℝ) :
+    (1 : ℂ) + cis θ = (2 * Real.cos (θ / 2) : ℂ) * cis (θ / 2) := by
+  have h := one_add_cis_two_mul (θ / 2)
+  have h2 : 2 * (θ / 2) = θ := by ring
+  rw [h2] at h
+  rw [h]
+
+/-- Half-angle difference identity: `1 - cis θ = (2 * sin (θ / 2)) * cis (-(π / 2) + θ / 2)`. -/
+lemma one_sub_cis (θ : ℝ) :
+    (1 : ℂ) - cis θ = (2 * Real.sin (θ / 2) : ℂ) * cis (-(Real.pi / 2) + θ / 2) := by
+  have h := one_sub_cis_two_mul (θ / 2)
+  have h2 : 2 * (θ / 2) = θ := by ring
+  have hpi2 : cis (-(Real.pi / 2)) = -Complex.I := by
+    simp [cis]
+  rw [h2] at h
+  rw [h, cis_add, hpi2]
+  ring
+
+/-- Sample-level equivalence for the even (sum) DIF branch of `GeomSignal`
+    on even window length `N = 2 * M` (`g.s = 1`). -/
+theorem difStage_even_sample (g : GeomSignal) (M k : ℕ)
+    (hN : g.N = 2 * M) (hM : M ≠ 0) (hs : g.s = 1) :
+    ((1 : ℂ) / (Real.sqrt 2 : ℂ)) * (g.sample k + g.sample (k + M)) =
+      (difStage g).1.sample k := by
+  have hMr : (M : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hM
+  have hdiv : (2 * M) / 2 = M := by omega
+  have hsqrt_ne : (Real.sqrt 2 : ℂ) ≠ 0 := by
+    exact_mod_cast (Real.sqrt_ne_zero'.mpr (by norm_num : (0 : ℝ) < 2))
+  have hsqrt_sq : (Real.sqrt 2 : ℂ) * (Real.sqrt 2 : ℂ) = 2 := by
+    exact_mod_cast Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2)
+  have hshift :
+      g.phase + 2 * Real.pi * g.v * ((k + M : ℕ) : ℝ) / (g.N : ℝ) =
+        (g.phase + 2 * Real.pi * g.v * (k : ℝ) / (g.N : ℝ)) + Real.pi * g.v := by
+    rw [hN]; push_cast; field_simp [hMr]; ring
+  have harg :
+      (g.phase + 2 * Real.pi * g.v * (k : ℝ) / (g.N : ℝ)) + Real.pi * g.v / 2 =
+        (g.phase + Real.pi * g.v / 2) + 2 * Real.pi * (g.v / 2) * (k : ℝ) / ((g.N / 2 : ℕ) : ℝ) := by
+    rw [hN, hdiv]; push_cast; field_simp [hMr]; ring
+  have hcis_shift :
+      cis (g.phase + 2 * Real.pi * g.v * ((k + M : ℕ) : ℝ) / (g.N : ℝ)) =
+        cis (g.phase + 2 * Real.pi * g.v * (k : ℝ) / (g.N : ℝ)) * cis (Real.pi * g.v) := by
+    rw [hshift, cis_add]
+  simp only [GeomSignal.sample, difStage, hs, one_mul]
+  rw [hcis_shift]
+  calc
+    (1 : ℂ) / (Real.sqrt 2 : ℂ) *
+        ((g.mag : ℂ) * cis (g.phase + 2 * Real.pi * g.v * (k : ℝ) / (g.N : ℝ)) +
+          (g.mag : ℂ) * (cis (g.phase + 2 * Real.pi * g.v * (k : ℝ) / (g.N : ℝ)) * cis (Real.pi * g.v)))
+      = (1 : ℂ) / (Real.sqrt 2 : ℂ) * (g.mag : ℂ) *
+          ((1 + cis (Real.pi * g.v)) *
+            cis (g.phase + 2 * Real.pi * g.v * (k : ℝ) / (g.N : ℝ))) := by ring
+    _ = (1 : ℂ) / (Real.sqrt 2 : ℂ) * (g.mag : ℂ) *
+          (((2 : ℂ) * (Real.cos (Real.pi * g.v / 2) : ℂ) * cis (Real.pi * g.v / 2)) *
+            cis (g.phase + 2 * Real.pi * g.v * (k : ℝ) / (g.N : ℝ))) := by
+          rw [one_add_cis]
+    _ = ((g.mag * Real.sqrt 2 * Real.cos (Real.pi * g.v / 2) : ℝ) : ℂ) *
+          (cis (g.phase + 2 * Real.pi * g.v * (k : ℝ) / (g.N : ℝ)) * cis (Real.pi * g.v / 2)) := by
+          push_cast
+          rw [← hsqrt_sq]
+          field_simp [hsqrt_ne]
+    _ = ((g.mag * Real.sqrt 2 * Real.cos (Real.pi * g.v / 2) : ℝ) : ℂ) *
+          cis (g.phase + Real.pi * g.v / 2 + 2 * Real.pi * (g.v / 2) * (k : ℝ) / ((g.N / 2 : ℕ) : ℝ)) := by
+          rw [← cis_add, harg]
+
+/-- Sample-level equivalence for the odd (twiddled difference) DIF branch of `GeomSignal`
+    on even window length `N = 2 * M` (`g.s = 1`). -/
+theorem difStage_odd_sample (g : GeomSignal) (M k : ℕ)
+    (hN : g.N = 2 * M) (hM : M ≠ 0) (hs : g.s = 1) :
+    ((1 : ℂ) / (Real.sqrt 2 : ℂ)) * (g.sample k - g.sample (k + M)) *
+        cis (-2 * Real.pi * (k : ℝ) / (g.N : ℝ)) =
+      (difStage g).2.sample k := by
+  have hMr : (M : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hM
+  have hdiv : (2 * M) / 2 = M := by omega
+  have hsqrt_ne : (Real.sqrt 2 : ℂ) ≠ 0 := by
+    exact_mod_cast (Real.sqrt_ne_zero'.mpr (by norm_num : (0 : ℝ) < 2))
+  have hsqrt_sq : (Real.sqrt 2 : ℂ) * (Real.sqrt 2 : ℂ) = 2 := by
+    exact_mod_cast Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2)
+  have hshift :
+      g.phase + 2 * Real.pi * g.v * ((k + M : ℕ) : ℝ) / (g.N : ℝ) =
+        (g.phase + 2 * Real.pi * g.v * (k : ℝ) / (g.N : ℝ)) + Real.pi * g.v := by
+    rw [hN]; push_cast; field_simp [hMr]; ring
+  have harg :
+      (g.phase + 2 * Real.pi * g.v * (k : ℝ) / (g.N : ℝ)) +
+          (-(Real.pi / 2) + Real.pi * g.v / 2) +
+          (-2 * Real.pi * (k : ℝ) / (g.N : ℝ)) =
+        (g.phase - Real.pi / 2 + Real.pi * g.v / 2) +
+          2 * Real.pi * ((g.v - 1) / 2) * (k : ℝ) / ((g.N / 2 : ℕ) : ℝ) := by
+    rw [hN, hdiv]; push_cast; field_simp [hMr]; ring
+  have hcis_shift :
+      cis (g.phase + 2 * Real.pi * g.v * ((k + M : ℕ) : ℝ) / (g.N : ℝ)) =
+        cis (g.phase + 2 * Real.pi * g.v * (k : ℝ) / (g.N : ℝ)) * cis (Real.pi * g.v) := by
+    rw [hshift, cis_add]
+  simp only [GeomSignal.sample, difStage, hs, one_mul]
+  rw [hcis_shift]
+  calc
+    (1 : ℂ) / (Real.sqrt 2 : ℂ) *
+        ((g.mag : ℂ) * cis (g.phase + 2 * Real.pi * g.v * (k : ℝ) / (g.N : ℝ)) -
+          (g.mag : ℂ) * (cis (g.phase + 2 * Real.pi * g.v * (k : ℝ) / (g.N : ℝ)) * cis (Real.pi * g.v))) *
+        cis (-2 * Real.pi * (k : ℝ) / (g.N : ℝ))
+      = (1 : ℂ) / (Real.sqrt 2 : ℂ) * (g.mag : ℂ) *
+          ((1 - cis (Real.pi * g.v)) *
+            (cis (g.phase + 2 * Real.pi * g.v * (k : ℝ) / (g.N : ℝ)) *
+              cis (-2 * Real.pi * (k : ℝ) / (g.N : ℝ)))) := by ring
+    _ = (1 : ℂ) / (Real.sqrt 2 : ℂ) * (g.mag : ℂ) *
+          (((2 : ℂ) * (Real.sin (Real.pi * g.v / 2) : ℂ) * cis (-(Real.pi / 2) + Real.pi * g.v / 2)) *
+            (cis (g.phase + 2 * Real.pi * g.v * (k : ℝ) / (g.N : ℝ)) *
+              cis (-2 * Real.pi * (k : ℝ) / (g.N : ℝ)))) := by
+          rw [one_sub_cis]
+    _ = ((g.mag * Real.sqrt 2 * Real.sin (Real.pi * g.v / 2) : ℝ) : ℂ) *
+          (cis (g.phase + 2 * Real.pi * g.v * (k : ℝ) / (g.N : ℝ)) *
+            cis (-(Real.pi / 2) + Real.pi * g.v / 2) *
+            cis (-2 * Real.pi * (k : ℝ) / (g.N : ℝ))) := by
+          push_cast
+          rw [← hsqrt_sq]
+          field_simp [hsqrt_ne]
+    _ = ((g.mag * Real.sqrt 2 * Real.sin (Real.pi * g.v / 2) : ℝ) : ℂ) *
+          cis (g.phase - Real.pi / 2 + Real.pi * g.v / 2 +
+            2 * Real.pi * ((g.v - 1) / 2) * (k : ℝ) / ((g.N / 2 : ℕ) : ℝ)) := by
+          rw [← cis_add, ← cis_add, harg]
+
+/-! ### `difCascade` Multi-Stage Closed Forms -/
+
+/-- Frequency update of a single `GeomSignal` DIF stage in closed form. -/
+lemma difGeomStep_v (p : StageParity) (g : GeomSignal) :
+    (difGeomStep p g).v = (g.v - (p.bit : ℝ)) / 2 := by
+  cases p <;> simp [difGeomStep, difStage, StageParity.bit]
+
+/-- Closed-form window length after `m = path.length` DIF stages. -/
+theorem difCascade_N (path : List StageParity) (g : GeomSignal) :
+    (difCascade path g).N = g.N / 2 ^ path.length := by
+  induction path generalizing g with
+  | nil => simp [difCascade]
+  | cons p ps ih =>
+    simp only [difCascade, List.length_cons, ih]
+    have hstepN : (difGeomStep p g).N = g.N / 2 := by
+      cases p <;> rfl
+    rw [hstepN, Nat.div_div_eq_div_mul, pow_succ, mul_comm]
+
+/-- Closed-form turn count `v_m = (v - k_b) / 2^m` after `m = path.length` stages,
+    capturing the cumulative effect of every `-1/2` turn odd twiddle. -/
+theorem difCascade_v (path : List StageParity) (g : GeomSignal) :
+    (difCascade path g).v = (g.v - (parityOffset path : ℝ)) / (2 : ℝ) ^ path.length := by
+  induction path generalizing g with
+  | nil => simp [difCascade, parityOffset]
+  | cons p ps ih =>
+    simp only [difCascade, List.length_cons, parityOffset, ih, difGeomStep_v]
+    push_cast
+    rw [pow_succ]
+    ring
+
+/-- Helper: appending a single stage at the end of a path is `difGeomStep` after the prefix. -/
+lemma difCascade_append_singleton (path : List StageParity) (p : StageParity) (g : GeomSignal) :
+    difCascade (path ++ [p]) g = difGeomStep p (difCascade path g) := by
+  induction path generalizing g with
+  | nil => simp [difCascade]
+  | cons q qs ih => simp [difCascade, ih]
+
+/-- Single-stage energy-squared sum for `difGeomStep` over `{.even, .odd}`. -/
+lemma difGeomStep_mag_sq_sum (g : GeomSignal) :
+    (difGeomStep .even g).mag ^ 2 + (difGeomStep .odd g).mag ^ 2 = 2 * g.mag ^ 2 :=
+  difStage_mag_sq_sum g
+
+/-- One-step telescope: replacing every path `p` by `[p ++ [.even], p ++ [.odd]]`
+    multiplies the summed `mag ^ 2` by `2`. -/
+lemma cascadeMagSqSum_step (paths : List (List StageParity)) (g : GeomSignal) :
+    cascadeMagSqSum (paths.flatMap fun p => [p ++ [.even], p ++ [.odd]]) g =
+      2 * cascadeMagSqSum paths g := by
+  induction paths with
+  | nil => simp [cascadeMagSqSum]
+  | cons p ps ih =>
+    simp only [cascadeMagSqSum, List.flatMap_cons, List.map_append, List.map_cons,
+      List.map_nil, List.sum_append, List.sum_cons, List.sum_nil, add_zero,
+      difCascade_append_singleton] at ih ⊢
+    have hstep := difGeomStep_mag_sq_sum (difCascade p g)
+    linarith
+
+/-- Parseval / energy-conservation identity across all `2^m` DIF paths:
+    the sum of `mag ^ 2` over `parityPaths m` equals `2^m * g.mag ^ 2`. -/
+theorem difCascade_mag_sq_sum (m : ℕ) (g : GeomSignal) :
+    cascadeMagSqSum (parityPaths m) g = (2 : ℝ) ^ m * g.mag ^ 2 := by
+  induction m with
+  | zero =>
+    simp [parityPaths, cascadeMagSqSum, difCascade]
+  | succ m ih =>
+    simp only [parityPaths, cascadeMagSqSum_step, ih, pow_succ]
+    ring
+
 end
 
 end InductiveFourier
